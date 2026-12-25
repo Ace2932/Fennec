@@ -103,7 +103,8 @@ Per side the shoulder carries:
   driver access verified by the gap size.)
 - Cables: FRONT coax bays face the trunk; REAR bays face rearward — both
   reachable; rear leg bundles enter through rear-shoulder grommets.
-**Shoulder ↔ trunk.** Shoulder foot-plate bolts to the STOCK bottom shell's
+**Shoulder ↔ trunk.** *(2026-12-25: 4× M3×12 per end through the flange into nuts
+behind the trunk's end ribs, no lip, no feet; `docs/load-analysis.md` §1.)* Shoulder foot-plate bolts to the STOCK bottom shell's
 end wall + a 20mm under-floor lip (4-6× M3 into shoulder-side heat-sets,
 screws through the shell — measure the stock end-face hole pattern from the
 ChassisTrunk mesh at design time). Legs load the bottom shell ONLY — the

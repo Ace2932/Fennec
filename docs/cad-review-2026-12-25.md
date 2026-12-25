@@ -2,13 +2,15 @@
 
 All shipped STLs at `0919a29` were placed at their mates (77 instances, `hardware/cad/mate_audit.py`), and each bolted joint was measured. All existing CAD gates pass at this commit. **Nothing was checked on real parts.** No geometry was changed.
 
+**Update, same day: the 9 blockers are fixed in the CAD, see "What was done" below.** The tables here describe `0919a29`, before the fixes.
+
 Labels: **2x** = measured with two separate scripts. **1x** = one reviewer measured it, not repeated.
 
 ## Blockers: does not go together or does not move
 
 | # | Problem | Measured | Smallest fix | Why the gate is green |
 |---|---|---|---|---|
-| 1 | **Thigh hits the shoulder rear wall** when it folds toward the trunk (2x) | Contact between 2 and 4 deg at haa 0 and at all inboard roll. The range table allows about 57 deg, and the trot asks for 59.4 | Trim the wall ends below the deck from \|x\| 59.4 to 54: 50 deg at haa 0, but still 30 / 16 / 2 deg at 5 / 10 / 15 deg inboard. Then add the shoulder to `hfe_envelope.py` and regenerate the table | Shoulder sweep rolls haa at hfe 0 only. The range sweep has no shoulder |
+| 1 | **Thigh hits the shoulder rear wall** when it folds toward the trunk (2x) | Contact between 2 and 4 deg at haa 0 and at all inboard roll. The range table allows about 57 deg, and the trot asks for ~~59.4~~ 55.2 (measured from `trot.py`; the trunk corner stops it too, from about 53) | Trim the wall ends below the deck from \|x\| 59.4 to 54: 50 deg at haa 0, but still 30 / 16 / 2 deg at 5 / 10 / 15 deg inboard. Then add the shoulder to `hfe_envelope.py` and regenerate the table | Shoulder sweep rolls haa at hfe 0 only. The range sweep has no shoulder |
 | 2 | **Shoulder feet run into the trunk end ribs**, 4 of 4 (2x) | Rib \|x\| 60 to 63.5, z 0 to 15.5. About 100 mm3 overlap per foot | Cut 4 windows in the trunk ribs, with room for the nut | `check_fit.py` case 3b drops this box as "feet seats" |
 | 3 | **The 8 shoulder-to-trunk screws have no way in** (2x) | Trunk bore is blind at x 48.8 (front) and -50.0 (rear). The shoulder bore is blind from the other side | Lower pair: through hole and M3x16 into the stock nut slot. Upper pair: the web is in the way, needs a design decision | Case 13 looks at x 57.5 to 63 only |
 | 4 | **The 4 riser hold-down screws are blocked by the gusset** (2x) | Gusset is solid on the screw axis, x 68.5 to 90.4 | Move `GUSSET_X` from 40 to about 47 | No driver access check |
@@ -17,6 +19,24 @@ Labels: **2x** = measured with two separate scripts. **1x** = one reviewer measu
 | 7 | **Ear bolts are under the ear blade**, 4 of 4 (2x) | Solid from z 135.15 to 141.7 / 148.7 above the holes. M3x10 is also 1.8 mm too long | Move the holes clear of the blade, use M3x8 | Case 15 stops at the foot top |
 | 8 | **L2 cable has no path** (2x) | `l2_adapter` covers the whole opening in the crown | Notch the adapter, extend the slot in the neck bracket | Checks clash, not passage |
 | 9 | **Jetson side cables have no path** (2x) | Slot is y -49 to -40, case side is at y -46.95: about 2 mm open | Move the slot outboard, change the skirt | Same |
+
+## What was done (2026-12-25)
+
+| # | Fix | Checked by |
+|---|---|---|
+| 1 | Shoulder wall in to \|x\| 50.4, corners cut off shoulder and trunk. Thigh folds to 60 deg | `leg_fold_checks`, and exact solids over trot, crawl, lie, crouch, stand |
+| 2 | Feet removed | the mask that hid them is gone from case 3b |
+| 3, 4 | 4x M3x12 per end, driven from the shoulder side into nuts behind the trunk ribs. 2 riser screws the same way | `shoulder_joint_checks`: way in, seat, bore, real hex nut |
+| 5 | Thigh horn screws are countersunk M3x5 | `horn_bolt_checks` |
+| 6 | Coax rim 1.35 mm back, left alone at the zip tie pads | rim gap check in `shoulder_checks` |
+| 7 | Ear bolts moved out from under the blade, M3x8 | `access_check.py` |
+| 8, 9 | Open notches: a cable is laid in, no plug has to pass | `access_check.py` |
+
+Also done: cradle screw heads, pod column, knee bumper, screws that bottomed, viewer.
+
+**Found on the way: the range table was read with the front knees bent the wrong way.** The table's knee angle is in the CAD leg frame, the robot's is not. `nova_ops.rom_envelope` converted the hip but not the knee, so each front leg used the row of a knee bent forward. The table also had no shoulder and no trunk in it. Both are fixed, and `hfe_envelope.frame_check()` compares the CAD foot with the kinematic foot on every rebuild.
+
+**Still open:** servo case screw length, clamp bar gap, real plug sizes (all need a caliper), and the list under "Not finished".
 
 ## Should fix
 
@@ -39,7 +59,7 @@ Labels: **2x** = measured with two separate scripts. **1x** = one reviewer measu
 - `oled_tray`, straps, grommets, cable clips and SW1 are missing from the preview or the viewer.
 - No fastener rows for shoulder to trunk, OLED tray, D456 and mezzanine.
 
-## Wrong documents (1x)
+## Wrong documents (1x), corrected 2026-12-25
 
 - **`BOM.md:173` still orders M2x22 / M2x25 screws.** `docs/fastener-schedule.md` says that these wreck servos.
 - `BOM.md:179-181`: retired mast screws and drill notes. `fastener-schedule.md:25,28,32-33,155`: ear length, battery pattern, deleted OLED bracket.
@@ -50,9 +70,9 @@ Labels: **2x** = measured with two separate scripts. **1x** = one reviewer measu
 
 A shoulder, a trunk and two shoulder plates are recorded as printed.
 
-1. Offer the shoulder to the trunk. Do the feet stop at the ribs? (2)
-2. Try a screw in the trunk end holes from inside. (3)
-3. Look along the riser holes. Is there room for a driver? (4)
+1. ~~Offer the shoulder to the trunk. Do the feet stop at the ribs? (2)~~ The printed shoulder is superseded.
+2. Trunk: does an M3 nut go into the 4 end slots, and how far? (3)
+3. ~~Look along the riser holes. Is there room for a driver? (4)~~
 4. Measure the servo: bay face to screw pilot. (screw length)
 
 Hold the prints of `shoulder`, `shoulder_sw1`, `coax`, `head_ear`, `l2_adapter` and `control_pod` until these are settled.

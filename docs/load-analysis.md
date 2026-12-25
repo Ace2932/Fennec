@@ -43,6 +43,25 @@ Fasteners: 4× M3 into flange heat-sets at (±51.75, z 5/24 trunk), only a
 19 mm couple — **pre-fix this was the whole joint**. Rev4 adds 2 floor
 feet per end (M3×14 csk from below at (±59.5, ±42)) + 2 deck gussets.
 
+**Rev 5 (2026-12-25): the feet are gone** (they ran into the trunk ribs, and the front
+ones stood in the swing of the thigh). Now 4× M3×12 per end into nuts behind the trunk's
+end ribs, at trunk (±51.75, z 24) and (±42.5, z 11), 802 mm² of face contact, z 0 to 46.9.
+Calculated, rigid faces, no riser:
+
+| Load | Path & number | Margin |
+|---|---|---|
+| Forward tip (60 N landing, one leg): M = 60 × 77.7 = **4.66 N·m** | pivot on the low edge, arms 24 and 11 → **81 N** per upper bolt, 37 N per lower | nut on 17 mm² of rib: 4.8 MPa. M3 steel is not a limit |
+| Reverse tip (braking), same moment | pivot on the high edge, arms 22.9 and 35.9 → **46 N** per lower bolt, 29 N per upper | same |
+| Vertical shear 120 N/end | 30 N per bolt if friction does nothing | bore bearing 30 / (3.4 × 3.5) = 2.5 MPa |
+| Yaw twist (36 N lateral scrub at a foot): T ≈ 2.8 N·m | bolt group → 16 N per bolt | small |
+| With the 2 riser screws (z 67.4) sharing | 30 N per riser screw, 11 N per upper bolt | riser path is a bonus, not needed |
+
+**Verdict: passes on the 4 bolts alone, and the worst bolt carries less than before (81 N,
+was 97 N). Not checked: rib bending, print layers, creep under the nuts. Re-torque after
+the first hour of walking.**
+
+<details><summary>Rev 4, with floor feet (superseded 2026-12-25)</summary>
+
 | Load | Path & number | Margin |
 |---|---|---|
 | Forward tip (60 N landing, one leg): M = 60 × 77.7 = **4.66 N·m** | tension in the 2 upper flange bolts, arm 24 mm above the compression edge → **97 N/bolt**; parallel path: 2 riser hold-down screws at z 67.4 trunk (arm ~63) → the riser lid becomes a tension tie between the two shoulders | insert pullout (4 mm engagement, PA6-CF) ≈ 250–350 N → **SF ≥ 2.5** on bolts alone; riser path redundant |
@@ -54,6 +73,8 @@ feet per end (M3×14 csk from below at (±59.5, ±42)) + 2 deck gussets.
 **Verdict: passes with the feet; the pre-fix joint also passed statically
 (97 N/bolt) but had a single load path, low couple height, and would rock
 under trot cyclic loads. Now triangulated + redundant.**
+
+</details>
 
 ## 2. Shoulder box members
 
