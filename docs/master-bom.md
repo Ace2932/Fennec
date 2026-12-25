@@ -65,7 +65,7 @@ Phases (per `hardware/pcb-mods/README.md`): 0 design (closed) · 1 hardware brin
 | Part | Status |
 |---|---|
 | Gait controller / IK / URDF | software |
-| WS2812B strip | ✅ owned (ALITOVE 100pc) |
+| ~~WS2812B strip~~ WS2812B pixels, loose Ø10 boards, 4 used | ✅ owned (ALITOVE 100pc) |
 | SSD1331 OLED | ✅ owned (HiLetgo, 7-pin, VCC 2.8-5.5V). Board reworked 2026-06-14 for it: J10.2→V5_AUX (5V), CS/RST swapped to match module pin order, 5× 1k series Rs (R2-R6) on SPI/control. ALT if logic level still flaky: Adafruit 684 (DK 684-ND, has 74LVC245+boost) — 5V VIN, wire 7 of its pins to J10. |
 
 ## Phase 3 — SLAM / Nav
@@ -208,7 +208,7 @@ iexcell `B0DLKC64NP` · iexcell `B0DLKBDMSB`. ✅ **RETURNED 2026-08-03 — the 
 | **M2×9 self-tap, COUNTERSUNK** | 40 | servo BODY-mount — these do NOT hold the case shut; loaded in SHEAR (~30 N/screw at stall), so engagement depth is not critical. HAA + KFE + HFE-near pair. 🔴 **WAS M2×22 — that drives 13 mm into the servo.** Column measured **7.0 mm blind** 2026-08-02 (19.9 was back-solved). Stock is a 7 mm PAN-head PA2.0 self-tapper; buy CSK, the printed floor has a Ø4.6→2.3 cone | ⬜ ORDER |
 | **M2×13 self-tap, COUNTERSUNK** | 8 | HFE-far pair only (femur LA-6 ramp, floor 6.525). Body-mount, shear-loaded. 🔴 **WAS M2×25.** Max is floor + 7.0 column = **13.5 mm**; M2×14 bottoms by 0.5 | ⬜ ORDER |
 | M2×8 SHCS | 12 | control_pod 4 · deck-tie 4 · clamp bar 4 | ⬜ ORDER — was 14; the 2 "OLED foot" screws went with `oled_mount`, DELETED 2026-08-10 (#35) |
-| M2×6 SHCS | 4 | SSD1331 → `oled_tray` | ⬜ ORDER. **×6 is correct and DERIVED, not a guess:** the screw enters at the PCB back and crosses the calipered glass-front→PCB-back depth of **3.4** (dimensions.md:561) before reaching the M2×4 insert, so it engages 6−3.4 = **2.6 mm (1.30×D)**. M2×8 would engage 4.6 into a 4.0 bore and **bottoms out**. ⚠️ The **"+ M2 nut"** this line used to carry was wrong — the mount uses M2×4 heat-set INSERTS (line below), not nuts. |
+| M2×6 SHCS | ~~4~~ 21 (2026-12-25: + pod 4, buck cards 13) | SSD1331 → `oled_tray` | ⬜ ORDER. **×6 is correct and DERIVED, not a guess:** the screw enters at the PCB back and crosses the calipered glass-front→PCB-back depth of **3.4** (dimensions.md:561) before reaching the M2×4 insert, so it engages 6−3.4 = **2.6 mm (1.30×D)**. M2×8 would engage 4.6 into a 4.0 bore and **bottoms out**. ⚠️ The **"+ M2 nut"** this line used to carry was wrong — the mount uses M2×4 heat-set INSERTS (line below), not nuts. |
 
 ### ⚠️ Two errors found in `fastener-schedule.md`'s purchase summary (2026-08-02)
 Both would have produced a wrong order, and both contradict that document's own detail table.
@@ -257,7 +257,7 @@ actually consumes.
 | **M3×6 SHCS** | **25** | shoulder_plate → deck (16 needed). ⚠️ NOT M3×8 — bottoms by 0.42 mm | ✅ **COVERED** — owned kit has 35× M3×6 socket head (deck job needs 16); horn positions have no counterbore so socket head serves |
 | **M3×16 SHCS** | **20** | HFE block retention (8 needed). Engages **5.2 mm of the 6.0 insert = 1.73×D**; M3×20 **bottoms out** in the blind pocket | ✅ **ORDERED 2026-08-03** — iexcell `B089MDDJMZ` ×100, socket cap. ⚠️ NOT the flat-head M3×16 (`B0CR6FZBYB`) — the block's seat is a cylindrical Ø6.0 c'bore and needs a flat-bottomed head |
 | M3×3.8 short insert | 10 | neck bracket → shoulder deck front (4) · **`oled_tray` → shoulder deck REAR (4), added 2026-08-10 #35** = 8 of 10 | ✅ **ORDERED 2026-08-02** — ruthex `B09ZHSGHXD` (RX-M3Sx4.0; ruthex's short is **4.0**, docs say 3.8, pockets are 4.2 deep so it fits) |
-| M2×4 insert | 20 | pod, deck-tie, clamp bar, `oled_tray` (4) | ✅ **ORDERED 2026-08-02** — ruthex `B088QJG676`, 70 pc |
+| M2×4 insert | ~~20~~ 29 (2026-12-25) | buck card posts (13), pod, deck-tie, clamp bar, `oled_tray` (4) | ✅ **ORDERED 2026-08-02** — ruthex `B088QJG676`, 70 pc |
 
 ⚠️ **The owned HANGLIFE 345-pc assortment is M3 in D5 ONLY** — confirmed off the box
 2026-08-02. This paragraph previously said it carried **D4×L3 and D4×L4**; it does not,

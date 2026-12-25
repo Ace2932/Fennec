@@ -116,6 +116,7 @@ from power_board_model import (power_board_mesh, logic_board_mesh, FLOOR_TOP_Z,
                                 BOARD_BOTTOM_Z)
 import power_board_model as pbm
 from trunk_build import BATT_BOSS_X, BATT_BOSS_Y
+BUCK_SEAT_Z = FLOOR_TOP_Z - 0.1 + pbm.BUCK_POST_H     # floor_plate.scad posts, 9.9
 
 # Vendored / in-repo since #166. These were absolute /Users paths, two of them
 # into the ROOT repo (a different git repo), so this gate ran on exactly one
@@ -1515,8 +1516,12 @@ def main():
     fp_f = fp[~seatp]
     hits = fp_f[trunk.contains(fp_f)]
     bad |= report('floor plate vs trunk (seat excluded)', hits)
-    hits = fp[box.contains(fp)]
-    bad |= report('floor plate vs stack envelope', hits)
+    # The buck posts (z 5.9..9.9, 2026-12-25) stand inside this box on purpose: it is a plain
+    # box over the whole stack. What they meet in there is checked for real just below, and
+    # with every component solid in ../mate_audit.py.
+    fp_e = fp[~((fp[:, 2] > FLOOR_TOP_Z - 0.2) & (fp[:, 2] < BUCK_SEAT_Z + 0.05))]
+    hits = fp_e[box.contains(fp_e)]
+    bad |= report('floor plate (buck posts excluded) vs stack envelope', hits)
     hits = fp[pack.contains(fp)]
     bad |= report('floor plate vs battery pack', hits)
 
@@ -1575,8 +1580,9 @@ def main():
           f'[standoff={STANDOFF_FLOOR_MM}mm]')
     bad |= not ok
 
-    hits = pbp[plate.contains(pbp)]
-    bad |= report('power board vs floor plate', hits)
+    pbp_f = pbp[np.abs(pbp[:, 2] - BUCK_SEAT_Z) > 0.05]    # the buck cards rest on the posts here
+    hits = pbp_f[plate.contains(pbp_f)]
+    bad |= report('power board vs floor plate (buck seat excluded)', hits)
 
     pb_floor = pbp[pbp[:, 2] < 10.0]     # z0..3.9 stock-floor band only
     hits = pb_floor[trunk.contains(pb_floor)] if len(pb_floor) else pb_floor

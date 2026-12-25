@@ -90,6 +90,47 @@ far case screws of the thigh (79 to 85 percent of the head seat is backed). None
 
 No gate covers strength, real plug sizes, or how a part really prints. `mate_audit` uses the R leg parts mirrored for the L legs.
 
+### Every bought part in the assembly (2026-12-25, evening)
+
+The assembly had only printed parts and a few boxes. `parts_model.py` adds the rest: both circuit boards with
+their real components (`board_solids.py`, from KiCad), 4 buck cards, fuse block, 5 V supply, buzzer, SW1, E-stop,
+screen, voltmeter, antennas, 4 light pixels, straps, pads, all zip ties, and every screw, nut and brass insert. The screws are
+recorded from the build order, not typed again. 257 parts, each against each, standing and walking. It found:
+
+| Problem | Fix | With the fault put back |
+|---|---|---|
+| **The board model was a mirror image.** KiCad's y points down. All connectors were on the wrong side of the robot | sign, and real solids | red, 1942 mm3 in a buck card |
+| **The Arduino Nano's programming pins stand 2.4 mm into the riser deck** | window in the deck | red |
+| **The buck cards had no mount**, and U3 and U4 were swapped | 13 posts on the floor plate | red |
+| **The standoff holes were too small** (O2.5) for a screw into a brass standoff, and two of those screws are under the battery pocket | O3.4, countersunk from below, first step of the build | build order |
+| **The fuse block had no place**, nor the 5 V supply or the buzzer | `fuse_bracket.scad`, tie slots | red with a hole moved |
+| **The strap's zip tie runs where the knee bumper sits** | slot in the bumper | red, 146 mm3 on each leg |
+| Hip clip ties touch the new fuse bracket with a rear hip rolled in | corners cut off | red, it was found that way |
+| Floor plate lay on the foot of the "F" arrow in the trunk (0.9 high) | front edge 0.7 back | red |
+
+**Open: the plugs of the buck wires.** A mated XT30U pair is 20.1 long (maker's drawing). On the power board it
+ends at about z 45 to 48, the logic board's underside is at z 47.6. Eight plugs sit under that board, and there is
+no room for the wire to bend up. **Calculated.** Plug one in, measure from the board to the top of the plug.
+
+~~Sizes nobody measured: 5 V supply, buzzer, E-stop cap, SW1 bezel, antenna, Jetson plugs, where the fuse block's
+foot hole sits. Not in the model: the panel voltmeter (#370).~~ Looked up the same evening. **From drawings and
+listings, not from the parts in hand:**
+
+| Part | Size (mm) | Source |
+|---|---|---|
+| SW1, Blue Sea 8282 | front 24.4 x 48.5, flange 2.0, rocker 12.8 proud (scaled) | maker's drawing |
+| Fuse block, Blue Sea 5191 | foot hole 12 from the end (scaled), stud 14.5 from the other end | maker's drawing |
+| 5 V supply, SoloGood | 43 x 21 x 8 | listing |
+| Voltmeter, diymore 0.28 in | 33 x 11 x 7, panel hole 23 x 10.5 | maker's page |
+| E-stop, HB2-ES544 | cap O40, hole O22 | listing |
+| Balance buzzer, 1-8S | 40 x 25 x 11. Some listings of the same 5-pack say 46 x 33 x 18 | listings |
+| Light pixels, ALITOVE 100 pc | O10 x 3, loose boards, not a strip | listings, thickness from another seller |
+
+What that changed: the voltmeter has a seat, flat behind the screen (`oled_tray.scad`, 15.5 mm longer). The buzzer's
+tie slots are 1 mm lower, clear of the E-stop's block. The fuse block's zip tie is 2 mm lower, clear of the stud.
+**Still no size, because nothing is bought:** antennas, right-angle Jetson plugs, battery strap. The model holds
+room for them. **Not in the model:** loose wires.
+
 ## Should fix
 
 | Problem | Detail | Fix |
@@ -105,7 +146,7 @@ No gate covers strength, real plug sizes, or how a part really prints. `mate_aud
 
 ## Not finished
 
-- Buck cards (#366), fuse block (#369), voltmeter (#370): no mount in the CAD.
+- ~~Buck cards (#366), fuse block (#369),~~ (done, see above) voltmeter (#370): no mount in the CAD.
 - D456 screws: no length, and the thread is not confirmed. The holes in `d456_ref.stl` are 4.2 mm.
 - ~~Trunk floor: 4 mezzanine holes still need a drill.~~ Printed in, together with the rear slab trim for the boards (2026-12-25, for the trunk reprint).
 - `oled_tray`, straps, grommets, cable clips and SW1 are missing from the preview or the viewer.

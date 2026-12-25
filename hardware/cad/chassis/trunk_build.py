@@ -52,7 +52,8 @@ RIB_D = 3.4
 NUT_Y0 = 48.4   # inner end of the upper nut slots, SET 3
 CORNER_X0 = 43.5
 SLAB_X, SLAB_Y0, SLAB_Y1, SLAB_Z0 = -60.5, 28.5, 46, 24.5   # SET 5
-STK_X, STK_Y, STK_D = [-40.5, 33.5], 33, 2.5                # SET 6
+STK_X, STK_Y, STK_D = [-40.5, 33.5], 33, 3.4                # SET 6
+STK_CSK_D = 6.2
 STK_TAB = [-45, -37, 9, 5]
 CORNER_TOP = [(43.5, 6.2), (47, 8.9), (49, 9.8), (55.1, 12.2)]
 
@@ -99,6 +100,7 @@ def assert_mirrors_scad():
         'SLAB_Z0': SLAB_Z0,
         'STK_Y': STK_Y,
         'STK_D': STK_D,
+        'STK_CSK_D': STK_CSK_D,
     }
     bad = []
     for name, here in mirrored.items():
@@ -157,7 +159,9 @@ def main():
         m.apply_translation([SLAB_X + 4, sy * (SLAB_Y0 + SLAB_Y1) / 2, SLAB_Z0 + 12])
         tools.append(m)
         for bx in STK_X:
-            m = straight_bore(STK_D, -0.1, 4.1)
+            # bore and flush head from below, one turned tool
+            r, q = STK_CSK_D / 2 + .1, STK_D / 2
+            m = trimesh.creation.revolve([[0, -.1], [r, -.1], [q, r - q - .1], [q, 4.], [0, 4.]], sections=48)
             m.apply_translation([bx, sy * STK_Y, 0])
             tools.append(m)
 

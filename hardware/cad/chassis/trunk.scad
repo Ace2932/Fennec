@@ -147,14 +147,19 @@ SLAB_Y1 = 46;      // board edge is y 45
 SLAB_Z0 = 24.5;    // board bottom is z 26
 
 // -----------------------------------------------------------------------
-// SET 6 — board standoff pilots, 4x O2.5, M3x10 self-tap through floor_plate
+// SET 6 — board standoff holes, 4x O3.4 + countersink from below (2026-12-25; were
+// pilots, 4x O2.5, M3x10 self-tap) through floor_plate
 // (its STK_X / STK_Y / pilot). They were drilled with the plate as a guide.
 // The (-40.5, -33) one lands on the edge of the stock rear corner opening
 // (y < -33.5), so STK_TAB adds floor under it. floor_plate covers that opening.
 // -----------------------------------------------------------------------
 STK_X = [-40.5, 33.5];
 STK_Y = 33;
-STK_D = 2.5;
+// 2026-12-25: was 2.5, a self-tap pilot. The stack is brass M3x20 standoffs held by an
+// M3x10 countersunk screw from BELOW (5.9 of floor + plate, 4.1 into the standoff), so the
+// hole must clear M3, and the head sinks flush: the battery pocket's pad covers part of it.
+STK_D = 3.4;
+STK_CSK_D = 6.2;
 STK_TAB = [-45, -37, 9, 5];     // x0, y0, size x, size y; z 0.05..3.8
 
 module trunk() {
@@ -190,7 +195,10 @@ module trunk() {
 
         // SET 6 — board standoff pilots
         for (bx = STK_X, sy = [1, -1])
-            translate([bx, sy * STK_Y, -0.1]) cylinder(d = STK_D, h = 4.1);
+            translate([bx, sy * STK_Y, -0.1]) {
+                cylinder(d = STK_D, h = 4.1);
+                cylinder(d1 = STK_CSK_D + 0.2, d2 = STK_D, h = (STK_CSK_D + 0.2 - STK_D) / 2);
+            }
     }
 }
 

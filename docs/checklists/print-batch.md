@@ -198,11 +198,13 @@ are of the solid STL.
 | Order | Part | Qty | Material | ea cm³ | Why |
 |---|---|---|---|---|---|
 | 1 | `hip_clip` | 1, then 3 | TPU 95A | 2.0 | **new**: cable guide at the hip. Try one on a coax first |
-| 1 | `knee_bumper` | 5 | TPU 95A | 5.8 | base was 1.5 mm inside the tibia |
-| 2 | `shoulder` (rear) | 1 | PA6-CF | 124.9 | no feet, wall cut back, screws can go in |
-| 2 | `trunk` | 1 | PA6-CF | 84.5 | matches the shoulder; standoff holes and the slab trim for the boards are printed in, nothing left to drill. **Floor down, supports under the 4 bottom corners only**, brim |
+| 1 | `knee_bumper` | 5 | TPU 95A | 5.4 | base was 1.5 mm inside the tibia; now also a slot for the strap's zip tie |
+| 2 | `shoulder` (rear) | 1 | PA6-CF | 124.6 | no feet, wall cut back, screws can go in; holes for the fuse bracket and two ties. **Front and rear are different parts now** |
+| 2 | `trunk` | 1 | PA6-CF | 84.5 | matches the shoulder; standoff holes (O3.4, countersunk from below) and the slab trim for the boards are printed in, nothing left to drill. **Floor down, supports under the 4 bottom corners only**, brim |
 | 3 | `shoulder_sw1` (front) | 1 | PA6-CF | 121.8 | same as the rear, with the SW1 hole |
-| 3 | `riser_bay` | 1 | PETG-CF | 98.9 | cable notches, driver room, **nut slots: its 4 end inserts could not be pressed in**, side tabs had no gap to the trunk |
+| 2 | `floor_plate` | 1 | PETG-CF | 20.8 | posts for the 4 buck cards; the old one has none |
+| 2 | `fuse_bracket` | 1 | **plain PETG, no CF** (carbon conducts) | 17.0 | **new**: holds the fuse block |
+| 3 | `riser_bay` | 1 | PETG-CF | 98.4 | window over the Arduino Nano's programming pins, they stood 2.4 mm into the deck; cable notches, driver room, **nut slots: its 4 end inserts could not be pressed in**, side tabs had no gap to the trunk |
 | 4 | `jetson_case_mount` | 1 | PA6-CF | 8.3 | walls around the insert holes |
 | 4 | `coax_R` | **1 first**, then 1 | PA6-CF | 26.1 | rim touched the shoulder plate, horn screw heads stood in the servo, no tie groove, **one horn screw behind a 0.3 mm skin**; now 4 driver holes |
 | 4 | `coax_L` | 2 | PA6-CF | 26.1 | same |
@@ -216,6 +218,7 @@ Aiden, 2026-12-25: most of the coax, head, ears and pod were printed. They are o
 Print one `coax_R` first and do leg steps 5 to 8 of [build-order.md](build-order.md) with the printed
 thigh. The measured servo plugs fit the tunnels on paper (build-order.md); this tries it for real.
 `oled_tray` changed by 0.45 mm. If it is printed, file that much off the outer face of the two rear legs.
+It also has the voltmeter's seat now. An old one still holds the screen; reprint it to mount the voltmeter.
 Clamp bars: wait for the Jetson case measurement.
 
 ### 2a-0. 🔴 SUPPORTS — the whole list, in one place
@@ -228,7 +231,7 @@ Clamp bars: wait for the Jetson case measurement.
 Studio never consults it, so it is reproduced here — and a test keeps the two in sync,
 because the first version of this table drifted between being written and being merged.
 
-**12 parts need supports; 19 must have them OFF.** Check before every print.
+**12 parts need supports; 20 must have them OFF.** Check before every print.
 
 **SUPPORTS ON:**
 
@@ -254,6 +257,7 @@ because the first version of this table drifted between being written and being 
 | `cable_clip` | TPU 95A | as modelled |
 | `control_pod` | PETG-CF | +Z |
 | `floor_plate` | PETG-CF | as modelled |
+| `fuse_bracket` | PETG | as modelled |
 | `grommet_insert` | TPU 95A | as modelled |
 | `hip_clip` | TPU 95A | as modelled |
 | `jetson_case_mount` | PA6-CF | as modelled |
@@ -629,7 +633,8 @@ batching them.
 - [ ] **Static test B — shoulder**: bolt the flange to the stock trunk
       (4× M3 only, NO feet — worst config); **7 kg sandbag on the deck**
       (≈1.15× worst landing); inspect flange/webs/insert bosses
-- [ ] **Static test C — mezzanine standoff self-tap pull test** (CR-8 #4):
+- [x] ~~Static test C~~ **not needed since 2026-12-25: screws go through into brass, nothing taps into plastic.** Old text:
+      **Static test C — mezzanine standoff self-tap pull test** (CR-8 #4):
       the 4× Ø2.5 pilots in `floor_plate.scad` (mezzanine seat, self-tap M3
       into PA6/PETG) are unbenchmarked. On the first-article floor_plate,
       drive an M3 standoff into one pilot and pull-test to failure (or to
@@ -640,6 +645,7 @@ batching them.
       hex-FLAT toward Q1 (the TO-220).** Across-flats = +0.15mm clearance to
       Q1; across-corners = −0.27mm overlap. Free win at assembly, but the
       gate doesn't model the standoff hardware — do it by hand.
+      (2026-12-25: `mate_audit.py` has the real board and the standoffs now, no overlap as drawn.)
 - [ ] Weigh every part → nova.urdf.xacro masses (backlog #5/#13)
 
 ## 5. Wave 2 — batch (after wave 1 passes)

@@ -27,6 +27,10 @@ part is <6mm. All insert walls now pass.
 | ~~**shoulder flange feet → trunk floor** ×4, M3×14 CSK + nyloc~~ **GONE 2026-12-25** | — | the feet ran into the trunk end ribs, and at the front they stood in the swing of the folded thigh | — | — | replaced by the row below |
 | **shoulder → trunk end rib** ×8 (4/end) (`shoulder.scad` `TRUNK_SCREWS`) | **M3×12 SHCS** + M3 nut: upper pair **plain hex** (sits in the stock slot, 3.1 wide, a nyloc does not fit), lower pair **nyloc** (the 4 bought for the feet) | head on the 4.0 flange, driven straight from the shoulder side through the Ø6.0 channels; trunk rib 3.5 | nut | grip 7.5 → 4.5 for the nut (plain 2.4, nyloc 4.0); the tip needs 8.0 behind the flange, open | ✅ **gated 2026-12-25** (`shoulder_joint_checks`: way in, seat, bore, real hex nut). Threadlocker on the plain nuts. The old 8 screws had no way in from either side |
 | **battery pocket → floor (top-flange)** ×6 | **M3×10 CSK** (from above) | `floor_plate.scad` Ø3.4 clear + 90° csk (top z5.9) + stock trunk floor Ø3.4 (printed in, `trunk_build.py`); into a **M3×3.8 SHORT insert**, vertical, mouth-up, in the `battery_pocket.scad` rim-flange pad at (x ~~−40~~ **−35**/0/+40, y ±27.5; −35 since #68, row corrected 2026-12-25) | 3.8 | ≥1.5 | ✅ (AUD-11 fix 2026-07-10 — supersedes the AUD-1 side-loaded M3 nut trap, which cut a **0.0mm wall breach into the LiPo cavity** at all 6 mounts, the confirmed defect this closes. Bolt/insert axis BOSS_Y 26.5→27.5 seals a ring-verified 1.5mm wall; pad OUTER edge pinned at y=30.75, unchanged, so leg-sweep clearance is identical to the AUD-1 build — check_fit.py exits 0, no leg-sweep regressions) |
+| **board standoffs → trunk** ×4 (2026-12-25, had no row; the holes were Ø2.5 self-tap pilots, too small for a screw into brass) | **M3×10 CSK** (from below, **before the battery pocket**) | trunk floor Ø3.4 + 90° csk, `floor_plate` Ø3.4; brass M3×20 standoff | 4.1 | — | ✅ |
+| **buck cards → floor plate** ×13 (2026-12-25) | **M2×6** SHCS | card hole Ø2.18; **M2×4 insert** in a 4 high post | 4.4 | 0.4 bore + 2 plate | ✅ |
+| **fuse bracket → rear shoulder wall** ×4 (2026-12-25) | **M3×8** SHCS, head sunk | bracket Ø3.4, 2.8 grip; **M3×3.8 insert** in the wall | 3.8 | — | ✅ |
+| **fuse block → bracket** ×1 (2026-12-25) | **M3×8** + washer Ø15 or more + M3 nut in a slot | block foot hole Ø11.1 | nut | — | ⚠ live before the fuse: cover it. Slot takes a hole 8 to 22 from the end, not measured |
 | **control_pod → riser** ×4 | **M2×6** SHCS 🔴 *was M2×8: 3.5 column + 4.05 bore = 7.55, bottoms by 0.45 (2026-12-25)* | pod column clear Ø2.3; **M2×4 insert** in the riser pocket-pad (pad y widened ±14) | ~~4.0~~ 2.5 | ≥1.0 | ✅ (light mount; pinched pad → M2). 2026-12-25: 2 feet on the pod now land on the rear shoulder deck, so the slap does not go through these |
 | **cradle → deck (tie)** ×4 | **M2×8** SHCS (from below) | riser deck clear Ø2.3; **M2×4 insert** in the upright base | ~~4.0~~ 3.5 | 1.4 | ✅ (6mm post → M2; huge margin). 2026-12-25: the Ø3.8 heads ran into the riser skirt (all 4) and end wall (rear 2); riser now has a groove for each, and a 0.5 seat pad so ×8 cannot bottom. ⚠ the PRINTED cradle has a 0.9 mm sliver in both +y insert bores (see `jetson_case_mount.scad`) |
 | **clamp bar → upright** ×4 (2/bar) | **M2×8** SHCS | bar clear Ø2.3; **M2×4 insert** in the upright top; bar underside bears the case corner columns (z102.8) | ~~4.0~~ 3.5 | 1.4 | ✅ (#44: 2 bars replaced the 4 clamps). 2026-12-25: bar 4.0 → 4.5 thick so ×8 cannot bottom. ⚠ "bears the case" is NOT shown: the model has 1.2–2.8 mm of air there, shim after measuring |
@@ -162,7 +166,7 @@ between "measured" and "assumed" in this whole table.
 - **M3 SHCS**: ×4 **NYLON** ~~M3×12~~ **M3×10** (head→bracket, breakaway; 2026-12-25), ×4 M3×12 (riser→flange), **×8 M3×12 (shoulder→trunk, 2026-12-25)**, ×4 **M3×8** (bracket→deck — ⚠ **CORRECTED 2026-08-02, this said M3×16**, contradicting both the row-23 detail above and `neck_bracket.scad` lines 28/61, which say M3×8 with `BASE_T = 4`. 4 mm base + 3.8 mm insert = 7.8 mm of usable depth; an M3×16 bottoms on the 2.3 mm deck floor or splits it), ×2 M3×8 (adapter→crown), ×4 ~~M3×10~~ **M3×8** (ears; 2026-12-25)
 - **M3 CSK**: ×4 M3×10 (L2→adapter), ~~×4 M3×14 (shoulder flange feet → trunk floor, CR-8 #2)~~, **×16 M3×5** (horn → HFE, 2026-12-25), ×6 M3×10 (battery pocket → floor, AUD-11 heat-set fix — was ×6 M3×8 + M3 hex nut under AUD-1)
 - **M3 nyloc**: ×4 (~~shoulder flange feet, w/ washer~~ shoulder → trunk, lower pair, 2026-12-25). **M3 plain nut**: ~~×4 (upper pair)~~ **×8** (upper pair 4, riser 4; 2026-12-25). ⚠ **The ×4 for bracket→deck was removed 2026-08-02 — obsolete.** The NO-DRILL fix of 2026-07-10 (row 23) replaced drill-at-assembly + nyloc-below with pressed M3×3.8 heat-sets; this line had not followed.
-- **M2 SHCS** (corrected 2026-12-25): **×8 M2×8** (deck-tie 4, clamp bar 4), **×8 M2×6** (pod 4, SSD1331 4). ~~×4 M2×8 (pod), ×2 M2×8 (OLED bracket foot)~~
+- **M2 SHCS** (corrected 2026-12-25): **×8 M2×8** (deck-tie 4, clamp bar 4), ~~×8~~ **×21 M2×6** (pod 4, SSD1331 4, buck cards 13; 2026-12-25). ~~×4 M2×8 (pod), ×2 M2×8 (OLED bracket foot)~~
 - ~~**M2 nut**: ×4 (SSD1331)~~ inserts in `oled_tray` instead
 - ⚠️ **INSERT COUNT WAS CHASSIS-ONLY — corrected 2026-08-02.** The line below covered head/ears/riser and omitted every leg and shoulder insert. Counted off the CAD: **coax→block 8** (slim 4.0 OD, see the row above) · **femur→knee_arm 16** · **shoulder deck→plate 16** · **shoulder→trunk 16** · chassis 12 = **~68 M3 total**, against a documented 16.
 - ✅ **ORDERED 2026-08-02:** M3 × 4.6 OD × 5.7 (ruthex `B08BCRZZS3`) **×100** · M3 short
@@ -202,7 +206,7 @@ between "measured" and "assumed" in this whole table.
   the right head** for the same reason it was before: 1.5 mm tall clears the wheel c'bore's 1.6 mm
   real depth flush, where an SHCS head stands proud. ⚠️ Also outstanding from the same BOM line:
   the servo case-mount self-tappers, now **M2×9 ×40 + M2×13 ×8** (not ×22/×25 — see below).
-- **Ruthex inserts**: M3×5.7 ×~~16~~ ~~12~~ 8 (head 4, ~~ears 4, riser flange 4,~~ + spares), M3×3.8 ×~~8~~ 12 (adapter 2, battery pocket 6 — AUD-11 fix, **ears 4**; plus the shoulder decks), M2×4 ×~~14~~ 16 (pod 4, deck-tie 4, clamp bar 4, ~~OLED-bracket-in-pod-deck 2~~ `oled_tray` 4) — 2026-12-25
+- **Ruthex inserts**: M3×5.7 ×~~16~~ ~~12~~ 8 (head 4, ~~ears 4, riser flange 4,~~ + spares), M3×3.8 ×~~8~~ 12 (adapter 2, battery pocket 6 — AUD-11 fix, **ears 4**; plus the shoulder decks), M2×4 ×~~14~~ 16 (pod 4, deck-tie 4, clamp bar 4, ~~OLED-bracket-in-pod-deck 2~~ `oled_tray` 4, **buck cards 13 → 29 in all**) — 2026-12-25. Fuse bracket: +4 M3×3.8, +5 M3×8, +1 M3 nut, 1 washer Ø15. Boards: +4 M3×10 CSK, +4 M3 nut
 - **E-stop**: HB2-ES544 (Ø22, owned)
 
 ## 🔴 CASE SCREWS — M2×22/M2×25 WAS WRONG AND WOULD WRECK SERVOS (measured 2026-08-02)
@@ -283,8 +287,8 @@ Counted from the CAD loops, not from a summary.
 | Insert | Leg | Chassis/head | Total | Buy |
 |---|---|---|---|---|
 | **M3×5.7** | ~~56~~ **40** (2026-12-25) — `shoulder.scad` ~~16~~ 8/part ×2 (plate bores `sx×PLATE_BX×PLATE_BY`=8; ~~trunk-flange 4, D456 pads 4~~) · `femur.scad` 4/part ×4 (`hx[65,75]×hy[±8]`) · `coax.scad` 2/part ×4 (`BOLT_YS`) | ~~16~~ 4 (head; 2026-12-25) | ~~72~~ ~~56~~ **44** | **100** |
-| **M3×3.8** | 8 — shoulder `NECK_HS_XY` 4/part ×2 | 8 — l2_adapter 2, battery pocket 6 | **16** | **25** |
-| **M2×4** | 0 | 14 | **14** | **25** |
+| **M3×3.8** | 8 — shoulder `NECK_HS_XY` 4/part ×2 | 8 — l2_adapter 2, battery pocket 6; **+4 fuse bracket, in the rear shoulder** (2026-12-25) | ~~**16**~~ **20** | **25** |
+| **M2×4** | 0 | ~~14~~ 29 | ~~**14**~~ **29** (buck posts 13, 2026-12-25; 70 were bought) | ~~**25**~~ 50 |
 
 A botched press wrecks the insert and sometimes the part, so buy 50-packs; spares are not optional.
 

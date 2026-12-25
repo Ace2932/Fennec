@@ -134,6 +134,7 @@ function tab_l(sx)  = sx > 0 ? 13 : 16;
 
 // ---- hardware ----------------------------------------------------------------
 M3_CLEAR   = 3.4;
+NANO_WIN   = [-9.4, 2.6, -17.9, -8.5];   // x0 x1 y0 y1, pins +2.2 all round
 
 // ---- fixture positions ---------------------------------------------------------
 // Jetson devkit standoff grid RETIRED — the official case sits on the deck
@@ -270,6 +271,11 @@ module riser_bay() {
                 translate([b[0], y, CASE_BAY_Z]) rotate([45, 0, 0])
                     translate([0, -0.7, -0.7]) cube([b[1] - b[0], 1.4, 1.4]);
         }
+        // window over the Nano's 6 programming pins: they stand to z 70.3, 2.4 above the
+        // deck underside, once the Nano sits in its 8.5 socket (board_solids.py,
+        // 2026-12-25). The Jetson case covers it from above.
+        translate([NANO_WIN[0], NANO_WIN[2], DECK_BOT - EPS])
+            cube([NANO_WIN[1] - NANO_WIN[0], NANO_WIN[3] - NANO_WIN[2], DECK_T + 2 * EPS]);
         translate([OUT_X - WALL - EPS, -CABLE_WIN / 2, END_BOT - EPS])
             cube([WALL + 2 * EPS, CABLE_WIN, DECK_BOT - END_BOT + EPS]);
         // The trunk wall is 0.43 thicker below z 28.9 (inner face y 48.50, not

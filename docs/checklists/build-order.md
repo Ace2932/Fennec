@@ -7,7 +7,10 @@ request. **Calculated, at drawing size. Nothing here is proven on real parts yet
 Servo plugs, measured by Aiden (head 9.8 x 4.6 on 2026-08-05; both cables side by side 15.1 wide, under 5.9 high
 on 2026-07-10): they pass the 19 mm wide tunnels of shin, thigh and hip block, there also with the clip and ties on.
 
-Not in the check: bend of the servo wires, other wires, board standoffs, how far rubber stretches, and how
+Every bought part, brass insert, screw, nut and zip tie is in that check since 2026-12-25
+(`hardware/cad/parts_model.py` lists them, and says which sizes nobody measured).
+
+Not in the check: bend of the servo wires, other wires, ~~board standoffs,~~ how far rubber stretches, and how
 true a print comes out. Every rigid joint has at least 0.2 mm of side play in the drawing.
 Tightest: hip outer block 0.25, riser between the shoulders 0.25, servos in their pockets 0.31.
 If one binds, file it. Do not pull it in with the screws.
@@ -39,17 +42,19 @@ the M2 self-tapping case screws, a soldering iron with a thin tip.
 
 | # | Step | Screws | Tool |
 |---|---|---|---|
-| 1 | Floor plate into the trunk: lower it 2 mm toward the front, and move it back for the last 16 mm. Battery pocket from below | 6x M3x10 countersunk, from above | 2 mm, straight |
+| 1 | Floor plate into the trunk: lower it 2 mm toward the front, and move it back for the last 16 mm. **Lower standoffs next, screwed from under the trunk: the battery pocket covers two of these screws** | 4x M3x10 countersunk, from below | 2 mm, straight |
+| 1b | Battery pocket from below | 6x M3x10 countersunk, from above | 2 mm, straight |
 | 2 | Nuts into the trunk ends (plain in the upper slots from the side, nyloc behind the lower holes). Both shoulders on. **Leave the screws one turn loose** | 8x M3x12 cap | 2.5 mm, straight |
-| 3 | Standoffs and the two boards, from above | 4x M3x10 | |
+| 3 | The 4 buck cards onto their posts, wires already on them. Power board, upper standoffs, logic board, ~~4x M3x10~~ nuts | 13x M2x6 cap, 4x M3 nut | 1.5 mm, straight |
 | 4 | On the bench: Jetson cradle onto the riser | 4x M2x8 cap, from below | 1.5 mm, straight |
 | 5 | On the bench: control pod onto the riser, **then** the E-stop. Its block covers the pod screws | 4x M2x6 cap | 1.5 mm, straight |
 | 6 | Riser unit down between the shoulders. Then tighten the 8 screws of step 2 | 4x M3x12 cap | 2.5 mm, straight |
 | 7 | Each leg onto its shoulder, wheel side first | 4x M3x14 button a leg | **2 mm L-key, short arm**. 42 mm of room, 80 to 190 degrees a stroke |
 | 8 | Shoulder plate over each leg | 4x M3x6 button, 4x M3x6 cap a leg | 2 and 2.5 mm, straight |
-| 9 | SW1 from the front. OLED tray | 4x M3x20 cap | 2.5 mm, straight |
+| 8b | Fuse bracket onto the rear wall. Slide the M3 nut into its slot, then the fuse block, washer, screw, zip tie. **Both studs of the block are live with the battery in: rubber boots on.** 5 V supply and buzzer on the inside of that wall, foam tape under each, one zip tie each | 4x M3x8 cap, 1x M3x8 | 2.5 mm, straight |
+| 9 | SW1 from the front. OLED screen into its tray (4x M2x6, from below). Voltmeter behind it, also from below: tape between its contacts and the tray, a dab of hot glue on each ear. Then the tray | 4x M3x20 cap | 2.5 mm, straight |
 | 10 | Neck bracket. **Before the head**: the camera covers two of its screws | 4x M3x8 cap | 2.5 mm, straight |
 | 11 | On the bench: lidar onto its adapter, adapter under the front hook, camera, ears last | 4x M3x10 countersunk, 2x M3x8, 2x M3x8, 4x M3x8 | 2 and 2.5 mm, straight |
 | 12 | Head unit onto the neck, screws from behind | 4x M3x10 **nylon** | 2.5 mm, straight. With the Jetson in, a driver under 65 mm or the L-key |
-| 13 | Jetson case. Clamp bars wait for the case measurement | | |
+| 13 | Jetson case. Clamp bars wait for the case measurement; 4 soft pads, about 2 mm, go between | 4x M2x8 cap | 1.5 mm, straight |
 | 14 | Battery in through the rear. **Swing the rear legs out about 5 degrees**: straight down, the hip clips touch it by 0.35 mm a side | | |

@@ -151,13 +151,14 @@ SW1_R = 1.2;                    // corner radius: print quality, not strength
 //: belongs to a printer setup, not to the part.
 SW1_FIT = 0.10;
 SW1_DEPTH = 37.0;               // MEASURED flange-underside -> terminal ends
-//: how far the bezel + rocker stand PROUD of the panel's forward face. NOT
-//: measured — 15 is a deliberate over-estimate. It exists because the first
+//: how far the bezel + rocker stand PROUD of the panel's forward face. Blue Sea's
+//: Contura drawing: 2.03 flange, rocker tip ~12.8 (scaled, 2026-12-25).
+//: ~~NOT measured~~ 15 is a deliberate over-estimate. It exists because the first
 //: version of the chassis gate modelled only the body BEHIND the wall, and the
 //: bezel sticks out into the one volume where the coax sweeps to within 0.5mm
 //: of this wall's forward face (at the HIP stations; the centreline where the
 //: switch actually sits is clear across the whole ROM, measured 2026-08-15).
-//: A gate that stops at the panel would never have noticed. ⬜ caliper it.
+//: A gate that stops at the panel would never have noticed.
 SW1_PROUD = 15.0;
 
 // These are GATES, not comments. The structurally safe band is narrower than
@@ -332,11 +333,21 @@ module sw1_coupon() {
 }
 
 //: sw1 = cut the SW1 panel hole (FRONT shoulder). Default FALSE so
-//: `shoulder.stl` stays the plain part every existing consumer already loads
+//: `shoulder.stl` stays the part WITHOUT the SW1 hole (since 2026-12-25 it has the fuse
+//: bracket's holes, it is the REAR one) that every existing consumer already loads
 //: -- the no-hole part is the CONSERVATIVE one for every clearance gate, so a
 //: consumer that has not been taught about the split cannot silently pass
 //: something it should have failed.
-module shoulder_v6(sw1 = false) {
+// ---- fuse block + 5 V supply + buzzer, REAR shoulder only (2026-12-25, #369) --
+// 4x M3x3.8 inserts through the back wall for chassis/fuse_bracket.scad, pressed from
+// behind. Outboard of them 2 pairs of zip-tie slots: the 5 V supply (UBEC) and the
+// balance buzzer strap to the wall's inner face. The slots end 1 mm before the wheel
+// bosses, and the wall's centre carries no hip load (see the SW1 notes above).
+FUSE_XZ   = [[17, -14.05], [17, 23.95]];     // == fuse_bracket.scad SCREW
+STRAP_X   = 24;  STRAP_Z = [-22.15, 4.05];   // buzzer 25 tall, below the E-stop's block (trunk z 42 up)
+STRAP_W   = 4.2; STRAP_H = 2.2;
+
+module shoulder_v6(sw1 = false, fuse = false) {
     difference() {
         union() {
             // rear wall
@@ -444,6 +455,13 @@ module shoulder_v6(sw1 = false) {
                             square([SW1_W + 2*SW1_FIT - 2*SW1_R,
                                     SW1_H + 2*SW1_FIT - 2*SW1_R], center = true);
 
+        if (fuse) for (sx = [-1, 1]) {
+            for (q = FUSE_XZ) translate([sx*q[0], REAR_W0 - EPS, q[1]]) rotate([-90, 0, 0])
+                cylinder(d = NECK_HS_D, h = REAR_W1 - REAR_W0 + 2*EPS);
+            for (z = STRAP_Z) translate([sx*STRAP_X - STRAP_W/2, REAR_W0 - EPS, z - STRAP_H/2])
+                cube([STRAP_W, REAR_W1 - REAR_W0 + 2*EPS, STRAP_H]);
+        }
+
         // trunk screws + riser hold-downs: clearance through the flange, then a
         // straight head + hex-key channel out through web and wall. Drive all 6
         // with the legs off.
@@ -503,4 +521,4 @@ module shoulder_v6(sw1 = false) {
     }
 }
 
-shoulder_v6();
+shoulder_v6(fuse = true);   // the REAR part; the front is shoulder_sw1.scad

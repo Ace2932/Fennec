@@ -230,6 +230,12 @@ jobs:
         # line for line against the pure-numpy run.
         run: pip install -r hardware/cad/requirements.txt
 
+      - name: Board solids match the board files
+        # The two real circuit boards in the assembly are meshes made from KiCad STEP
+        # exports. CI has no KiCad, so this compares the hashes they were made from.
+        working-directory: hardware/cad/chassis
+        run: python board_solids.py --check
+
       - name: Chassis fit gate
         # Leg-vs-chassis interference, fastener families, posture ROM envelope.
         working-directory: hardware/cad/chassis
@@ -307,7 +313,8 @@ jobs:
             l2_adapter.stl control_pod.stl jetson_case_mount.stl \
             jetson_clamp_bar.stl oled_tray.stl neck_bracket.stl \
             lead_notch_grommet.stl skid_rail.stl \
-            riser_bay.stl spacer.stl battery_pocket.stl floor_plate.stl
+            riser_bay.stl spacer.stl battery_pocket.stl floor_plate.stl \
+            fuse_bracket.stl
 
   stl-freshness:
     # Does every committed STL match the .scad that claims to produce it? (#176)

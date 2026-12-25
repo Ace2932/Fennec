@@ -71,7 +71,19 @@ LEAD = 3;              // AUD-5 (2026-07-10): install lead-in. The bracket
                        //   hitting full interference at first contact. Seated
                        //   grip below (z < ZTOP-LEAD) is untouched.
 
+// The servo strap's zip tie runs down both block sides and under it at x 31, right where
+// this part sits, so tie or bumper could not seat (mate_audit.py, 2026-12-25). 3.4 wide slot.
+TIE_X = 31;  TIE_W = 3.4;
+
 module knee_bumper() {
+    difference() {
+        knee_bumper_body();
+        translate([TIE_X - TIE_W/2, -(BW/2 + 0.6), BZ0 - BASE - 1])
+            cube([TIE_W, BW + 1.2, ZTOP - BZ0 + BASE + 2]);
+    }
+}
+
+module knee_bumper_body() {
     hy = BW / 2;                       // 16.05, the nominal ±Y block face plane
     fit_hy = hy - SQUEEZE / 2;         // 15.90, the squeezed ARM inner-face plane
     relief = hy - fit_hy;              // 0.15, the eased-to amount at the mouth

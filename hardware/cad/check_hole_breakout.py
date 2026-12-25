@@ -132,6 +132,20 @@ def _allow(label, reason, *coords):
 
 ALLOW = {}
 
+# ---- fuse_bracket.scad (2026-12-25) ------------------------------------------
+ALLOW.update(_allow(
+    "fuse_bracket",
+    "class (b): M3 shank under its own sunk head pocket, 2.8 of plate below the head.",
+    ("-17.0", "-17.5", "-0.0"), ("-17.0", "20.5", "-0.0"),
+    ("17.0", "-17.5", "-0.0"), ("17.0", "20.5", "-0.0"),
+))
+ALLOW.update(_allow(
+    "fuse_bracket",
+    "class (a): the two ends of the foot screw's SLOT, over the nut's channel. The nut "
+    "channel's lips hold the nut, not this wall.",
+    ("0.0", "-22.8", "1.6"), ("0.0", "-8.8", "1.6"),
+))
+
 # ---- control_pod.scad --------------------------------------------------------
 ALLOW.update(_allow(
     "control_pod",

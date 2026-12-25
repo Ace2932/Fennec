@@ -159,12 +159,21 @@ HOLE_Y = [CY - HOLE_PITCH_Y/2, CY + HOLE_PITCH_Y/2];
 PLATE_X0 = -150.0; PLATE_X1 = -113.0;
 PLATE_Y0 =  -26.0; PLATE_Y1 =   26.0;
 
+// PANEL VOLTMETER (#370, 2026-12-25): diymore 0.28in 2-wire, 33 x 11 x 7, panel hole
+// 23 x 10.5 (listing). Flat behind the screen, digits up. It goes in from BELOW: the
+// ears stop on the bezel underside, digits flush with the top. A dab of hot glue on
+// each ear holds it, with tape between its contacts and this carbon-filled plastic:
+// sellers give 26 to 28 for the ear screw pitch, so no screw holes are cut.
+VM_CX = -157.2;  VM_WIN = [10.9, 23.4];      // 0.2 per side
+VM_X0 = -165.5;  VM_HY = 19;
+
 module oled_tray() {
     difference() {
         union() {
             // bezel
             translate([PLATE_X0, PLATE_Y0, PLATE_Z])
                 cube([PLATE_X1-PLATE_X0, PLATE_Y1-PLATE_Y0, PLATE_T]);
+            translate([VM_X0, -VM_HY, PLATE_Z]) cube([PLATE_X0 - VM_X0 + 1, 2*VM_HY, PLATE_T]);
             // four legs down to the deck, one per existing heat-set
             for (b = BOLT)
                 intersection() {
@@ -186,6 +195,8 @@ module oled_tray() {
         // display window through the bezel
         translate([WIN_X0, WIN_Y0, PLATE_Z - EPS])
             cube([WIN_X, WIN_Y, PLATE_T + 2*EPS]);
+        translate([VM_CX - VM_WIN[0]/2, -VM_WIN[1]/2, PLATE_Z - EPS])
+            cube([VM_WIN[0], VM_WIN[1], PLATE_T + 2*EPS]);
         // M2 heat-set bores, entering the plate from BELOW (the board side) and
         // running UP into it. Blind: 4.0 of bore in 5.5 of plate leaves a 1.5mm
         // floor, the minimum the blind-pocket convention allows (#70). NOT

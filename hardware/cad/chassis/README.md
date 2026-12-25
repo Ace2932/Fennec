@@ -253,7 +253,7 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
    - **SW1 Contura below-panel body depth** + wing step positions (#368) —
      cutout is known (21.08 × 36.83) and panel range is known (0.81–6.35);
      DEPTH is the one number that decides which face on the robot can take it.
-   - **Panel voltmeter — everything** (#370): bezel L×W, window L×W, screw
+   - ~~**Panel voltmeter — everything**~~ (2026-12-25: 33 × 11 × 7, hole 23 × 10.5, maker's page) (#370): bezel L×W, window L×W, screw
      pitch + thread, body depth. No row exists for this part at all.
    - **HB2-ES544 cap Ø** (#372) — ⚠ two files disagree: `dimensions.md:239`
      says "Ø40 assumed, CALIPER NEEDED", `control_pod.scad:24` says "VERIFIED
@@ -268,7 +268,12 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
 
 ## Thermal + motion review (2026-07-06)
 
-9. **Bucks placement — CONFIRMED 2026-08-18 (#366). All four fit; §9 as
+9. **Bucks have a mount since 2026-12-25: 13 posts, 4 high, on `floor_plate.scad`**, each with an
+   M2×4 insert, an M2×6 through each card hole. Air flows under the cards, that is the thermal break.
+   Cards are 1 mm apart: with the posts and the real board above, 2 mm is not possible. The arm card
+   (U5) has no place. ⚠ The mated XT30 plugs under the logic board are too tall for the wire to bend
+   up, see `docs/cad-review-2026-12-25.md`. Older text:
+   **Bucks placement — CONFIRMED 2026-08-18 (#366). All four fit; §9 as
    originally written stands.** All the buck cards go UNDERNEATH the power
    board on the floor plate, in the z 6.0..26.0 pocket.
    Sizes are now taken from the **Pololu product pages**, not estimates:
@@ -341,9 +346,9 @@ three "hood" dispositions below were all written before the hood was retired
 |---|---|---|
 | E-stop (Ø22 × ~50 ⚠) | `control_pod.scad`, above the deck rear strip | **designed + built** (in `build_all.sh`). ⚠ caliper HB2-ES544 cap Ø + body depth (#372); #70 flags its 1.00 mm blind heat-set floor. Not printed |
 | SW1 Contura rocker | **FRONT SHOULDER rear wall — APPROVED 2026-08-15** (#368) | Depth MEASURED **37 mm** (flange → terminals); wires solder direct at 90°, so 37 is the design depth and 41.6 mm is clear. All ten previously-proposed faces FAIL; this is the only drop-in on the robot, found independently on the bench and by `panel_probe.py`. **Rotated 90°, long axis VERTICAL.** Cutout centre **(x 108, y +1, z 43)**. Structural pass with ~1000× margin (0.12 MPa at a 3× landing vs 80-110 MPa PA6-CF; the centreline is the wall's quietest station and 18 mm of wall remains to the nearest wheel boss). ⚠ **HARD LIMIT: centre must stay at or below world z 49.6** — above that the cutout eats the wall/deck junction, and the probe cannot see that (it checks the wall exists, not that it can spare it) |
-| Panel voltmeter | same — above the deck (#370) | panel-mount, horizontal window + 2 side screws. ⚠ **zero dimensions exist anywhere** — caliper bezel, window, screw pitch, body depth |
+| Panel voltmeter | `oled_tray.scad`, flat behind the screen (#370) | **designed 2026-12-25**: 33 × 11 × 7, hole 23 × 10.5 (diymore's page, not calipered). Goes in from below, hot glue on the ears. ~~⚠ zero dimensions exist anywhere~~ |
 | SSD1331 OLED (31×28×11, remote on J10) | `oled_tray.scad`, flat on the rear shoulder deck | **designed + built** (in `build_all.sh`). Replaced the deleted `oled_mount` 2026-08-10 (it cantilevered off `control_pod`) |
-| WS2812B strip (10 mm pitch) | riser skirt perimeter, adhesive; cable enters through a vent slot | assembly-time, no CAD |
+| ~~WS2812B strip (10 mm pitch)~~ 4x WS2812B pixel, Ø10 loose boards (2026-12-25) | riser skirt perimeter, adhesive; cable enters through a vent slot | assembly-time, no CAD |
 
 **All three panel items need the same thing** — a printable panel face with
 ~30 mm of clear air behind it — and `panel_probe.py` says the chassis below
@@ -397,7 +402,8 @@ alignment** (case 13, 2026-07-10: samples every mating fastener's own bolt
 axis against `trunk.stl` and asserts it's open, not solid) · static fixture
 asserts.
 
-> **Open assembly-time item (unrelated to the head)**: the MRBF-30 / Blue Sea
+> **Done 2026-12-25: `fuse_bracket.scad`** (plain PETG) on the rear shoulder's back wall. The 5 V supply
+> and the buzzer are tied to the inside of the same wall. Older text: the MRBF-30 / Blue Sea
 > 5191 fuse block still has no captive CAD home (61.6×20×46.5, no clean spot —
 > see the floor_plate row). Bracket/zip-tie it to the rear-shoulder exterior or
 > trunk rear at assembly, near the battery-lead entry.

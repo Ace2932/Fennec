@@ -136,7 +136,7 @@ BRIM_WIDTH_MM = 3.0
 #: Filament densities, g/cm^3, for the MODELLED per-part mass only. The plate
 #: totals in the report come from the G-code, which is the measured number;
 #: these are the solid-volume estimate and are labelled as such.
-DENSITY = {"TPU 95A": 1.21, "PA6-CF": 1.19, "PETG-CF": 1.29}
+DENSITY = {"TPU 95A": 1.21, "PA6-CF": 1.19, "PETG-CF": 1.29, "PETG": 1.27}
 
 
 class Material:
@@ -177,6 +177,14 @@ MATERIALS = {
         walls=3, layer=0.25, infill="20%",
         density_key="PETG-CF", abrasive=True,
         note="hardened nozzle — CF is abrasive",
+    ),
+    # Plain PETG, 2026-12-25: carbon fibre conducts, and fuse_bracket stands beside
+    # live battery studs.
+    "PETG": Material(
+        filament="Bambu PETG HF @BBL X1C",
+        walls=4, layer=0.20, infill="40%",
+        density_key="PETG", abrasive=False,
+        note="NOT a CF filament — carbon fibre conducts",
     ),
 }
 
@@ -470,6 +478,10 @@ PARTS = {
         _chassis("floor_plate.stl"), "PETG-CF", down=None, scad=_chassis("floor_plate.scad"),
         doc="print-batch §2: floor_plate flat (zero supports)",
     ),
+    "fuse_bracket": Part(
+        _chassis("fuse_bracket.stl"), "PETG", down=None, scad=_chassis("fuse_bracket.scad"),
+        doc="PRINT: PETG, back face down, zero supports",
+    ),
     # As neck_bracket: -Z 667 mm^2 vs 116 for the next-best, 5.7x.
     #
     # MATERIAL CORRECTED 2026-08-07 (#184): this was PETG-CF here while
@@ -531,6 +543,7 @@ PARTS = {
 NOT_PRINTED = {
     "chassis/d456_ref.stl", "chassis/jetson_case_ref.stl", "chassis/l2_ref.stl",
     "chassis/power_board_model.stl",
+    "chassis/power_board_real.stl", "chassis/logic_board_real.stl",
 }
 
 #: Parts the robot no longer has. Not reference geometry (that is NOT_PRINTED)
@@ -704,7 +717,7 @@ def face_report(mesh):
 #: print headers ("plate on the bed"). The unbounded version returned PLA for
 #: `// PRINT: plate flat on the bed`, which would have this gate reporting a
 #: contradiction that does not exist, or agreeing with one that does.
-_SCAD_MATERIAL = re.compile(r"\b(TPU\s*95A|PA6-CF|PETG-CF|PET-CF|PLA|ABS|ASA)\b", re.I)
+_SCAD_MATERIAL = re.compile(r"\b(TPU\s*95A|PA6-CF|PETG-CF|PETG|PET-CF|PLA|ABS|ASA)\b", re.I)
 _SCAD_USE = re.compile(r"^\s*use\s*<([^>]+)>")
 
 

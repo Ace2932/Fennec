@@ -24,6 +24,7 @@ import numpy as np
 from trimesh.geometry import align_vectors
 
 import mate_audit as ma
+import parts_model as pm
 
 T, R, S, LG, CH = ma.T, ma.R, ma.solid, ma.LG, ma.CH
 I4 = np.eye(4)
@@ -283,7 +284,7 @@ def build_robot():
     nut = {(e, k): tf(m3.Manifold.cylinder(h, 5.5 / 3 ** .5, 5.5 / 3 ** .5, 6), T([e * 60, y, z]) @ R(-90 * e, [0, 1, 0]))
            for e in (1, -1) for k, y, z, h in (('plain', 51.75, 24, 2.4), ('nyloc', 42.5, 11, 4.))}
     for (e, k), n in nut.items():
-        step(f'{k} nut, {"front" if e > 0 else "rear"}', {'nut': n}, on, [(0, 40, 0)] if k == 'plain' else [(-e * 60, 0, 0)], soft=True)
+        step(f'{k} nut, {"front" if e > 0 else "rear"}', {'nut': n}, on, [(0, 40, 0)] if k == 'plain' else [(-e * 25, 0, 0), (-e * 25, 0, 60)], soft=True)
     for end, e in (('F', 1), ('R', -1)):
         sh, deck = PL['shoulder_' + end], ((117, 20), (117, -20), (146, 19.5), (146, -19.5))
         insert(f'shoulder {end}, plate', S(LG + 'shoulder.stl' if e < 0 else LG + 'shoulder_sw1.stl'),
@@ -293,7 +294,21 @@ def build_robot():
         M = np.array([[0, e, 0, e * 141.2], [1, 0, 0, 0], [0, 0, 1, 38.05], [0, 0, 0, 1.]])
         screw(f'shoulder {end} to trunk', [pt(M, q) for q in ma.HEADS['shoulder'][0][2] if q[2] < 0], (-e, 0, 0), 'C3', 12, on)
     print('BODY 3. Boards')
-    add('boards', ['power_board'], up)
+    import power_board_model as pb
+    cards = {r: [(x + u, y + v, 9.9) for u, v in h] for r, (_, x, y, _, _, _, h) in pb.BUCKS.items()}
+    for r, q in cards.items():
+        insert(f'floor plate, buck {r}', PL['floor_plate'], q, (0, 0, -1), 1.5)
+        add(f'buck {r}', ['buck_' + r], up)
+    for r, q in cards.items():
+        screw(f'buck {r}', [(x, y, 11.5) for x, y, _ in q], (0, 0, -1), 'C2', 6, on)
+    screw('standoffs, from below BEFORE the battery pocket', [(x, y, .1) for x, y in pm.STANDOFF], (0, 0, 1), 'K3', 10,
+          pick('trunk', 'floor_plate', 'standoffs_low'))
+    on.update(pick('standoffs_low'))
+    # soft: the slack of a board is its O3.2 hole on an M3 stud, not a printed fit
+    add('power board', ['power_board'], up, soft=True)
+    add('upper standoffs', ['standoffs_up'], up, soft=True)
+    add('logic board', ['logic_board'], up, soft=True)
+    add('logic board nuts', ['board_nuts'], up, soft=True)
     print('BODY 4. Riser unit on the bench: cradle, 4 glued nuts, control pod, then the E-stop')
     tie = [(x, y, 67.4) for x in (47.3, -59) for y in (50.35, -50.35)]
     pod = [(-70, y, z) for y in (10, -10) for z in (61, 66)]
@@ -336,13 +351,24 @@ def build_robot():
             F = M @ np.diag([-1. if mir else 1., 1, 1, 1])
             heads(f'roll, servo side, {side}', 'plate', F, {'B': 6}, on, 'B')
             heads(f'plate to deck, {side}', 'plate', F, {'C': 6}, on, 'C')
-    print('BODY 7. SW1, then the rear deck')
+    print('BODY 7. Fuse block, 5 V supply, buzzer on the rear wall; SW1; then the rear deck')
+    fuse = [pt(pm.FUSE, (a * 17, y, 2.8)) for a in (1, -1) for y in (-17.5, 20.5)]
+    insert('rear shoulder, fuse bracket', PL['shoulder_R'], [(-113.1, q[1], q[2]) for q in fuse], (1, 0, 0))
+    add('fuse bracket', ['fuse_bracket'], [(-80, 0, 0)])
+    screw('fuse bracket', fuse, (1, 0, 0), 'C3', 8, on)
+    step('fuse block, its nut already in the slot', pick('fuse_block'), on, [(-80, 0, 0)], soft=True)
+    on.update(pick('fuse_block', 'fuse_screw'))
     sw1 = m3.Manifold.cube([37, 21.08, 36.83], True).translate([141.2 - 28.1 - 18.5, 1, 43])      # shoulder.scad SW1_*
     step('SW1 switch from the front', {'SW1': sw1}, on, [(80, 0, 0)], soft=True)
     on['SW1'] = sw1
     oled = [(-146, 19.5, 95.55), (-146, -19.5, 95.55), (-117, 20, 95.55), (-117, -20, 95.55)]
     insert('OLED board', PL['oled_tray'], [(-131.5 + 13.05 * a, 11.4 * b, 86) for a, b in four], (0, 0, 1), 1.5)
-    add('OLED tray, screen already in it', ['oled_tray'], up)
+    bench = pick('oled_tray')
+    step('OLED board into its tray', pick('oled'), bench, down)
+    bench.update(pick('oled'))
+    screw('OLED board', [(-131.5 + 13.05 * a, 11.4 * b, 86.65) for a, b in four], (0, 0, 1), 'C2', 6, bench)
+    step('voltmeter into the tray, from below', pick('voltmeter'), bench, down)
+    add('OLED tray, screen and voltmeter already in it', ['oled_tray', 'oled', 'voltmeter'], up)
     screw('OLED tray', oled, (0, 0, -1), 'C3', 20, on)
     print('BODY 8. Neck, then the head as one unit')
     add('neck bracket', ['neck_bracket'], up)
@@ -370,7 +396,11 @@ def build_robot():
     print('BODY 9. Jetson, and the battery through the rear')
     add('Jetson in its case (up past the cradle, then back from under the ears)', ['jetson_case'], [(0, 0, 60), (-40, 0, 60), (-40, 0, 150)])
     screw('neck to head with the Jetson in (service)', neck, (1, 0, 0), 'C3', 10, on)
+    bars = [(x, y, 107.3) for x in (47.3, -59) for y in (50.35, -50.35)]
+    insert('Jetson cradle top', PL['jetson_case_mount'], [(x, y, 102.8) for x, y, _ in bars], (0, 0, -1), 1.5)
+    on.update(pick('clamp_pads'))
     add('clamp bars', ['jetson_clamp_bar', 'jetson_clamp_bar_-y'], up)
+    screw('clamp bars', bars, (0, 0, -1), 'C2', 8, on)
     pack = {'battery': m3.Manifold.cube([155, 46.8, 35], True).translate([0, 0, -18.3])}
     M = np.array([[0, -1, 0, -141.2], [1, 0, 0, 0], [0, 0, 1, 38.05], [0, 0, 0, 1.]])
     obs = {k: v for k, v in on.items() if k not in legs}

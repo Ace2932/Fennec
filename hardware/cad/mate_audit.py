@@ -14,6 +14,7 @@ import numpy as np, trimesh, manifold3d as m3
 os.chdir(pathlib.Path(__file__).resolve().parent)
 sys.path.insert(0, '.')
 from cad_assets import asset
+import parts_model as pm
 from trimesh.transformations import translation_matrix as T, rotation_matrix as RM
 R=lambda d,a,p=None: RM(np.radians(d),a,p)
 CH='chassis/';LG='leg_v6/'
@@ -58,6 +59,7 @@ def hip_ties():
     return m3.Manifold.batch_boolean(half+[x.mirror([1,0,0]) for x in half],m3.OpType.Add)
 @functools.lru_cache(None)
 def solid(path):
+    if path.startswith('part:'): return pm.solid(*path[5:].split(':',1))      # bought and soft parts, screws
     if path=='heads:hip_ties': return hip_ties()
     if path.startswith('heads:'):
         return m3.Manifold.batch_boolean(heads(path[6:].rstrip('-'),mirror=path[-1]=='-'),m3.OpType.Add)
@@ -93,7 +95,9 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
     add=lambda n,f,M=np.eye(4):P.append((n,str(f),M))
     for n in 'trunk riser_bay battery_pocket floor_plate head head_ear head_ear_L neck_bracket control_pod jetson_case_mount l2_adapter oled_tray jetson_clamp_bar'.split(): add(n,CH+n+'.stl')
     add('jetson_clamp_bar_-y',CH+'jetson_clamp_bar.stl',MY)
-    add('power_board',CH+'power_board_model.stl')
+    add('power_board',CH+'power_board_real.stl');add('logic_board',CH+'logic_board_real.stl')
+    add('fuse_bracket',CH+'fuse_bracket.stl',pm.FUSE)
+    for n,*_ in pm.names('trunk'): add(n,'part:trunk:'+n)
     b=trimesh.load(CH+'jetson_case_ref.stl').bounds;c=b.mean(0)
     add('jetson_case',CH+'jetson_case_ref.stl',T([-6.85-c[0],-c[1],71.9-b[0][2]]))
     for s in(1,-1): add(f'skid{s:+d}',CH+'skid_rail.stl',T([-55,s*15-6,-39.2]))
@@ -104,7 +108,8 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
         S=np.array([[0,end,0,end*HFA],[1,0,0,0],[0,0,1,HZ],[0,0,0,1.]])
         add('shoulder_'+e,LG+('shoulder_sw1.stl' if end>0 else 'shoulder.stl'),S)
         add('plate_R_'+e,LG+'shoulder_plate.stl',S);add('plate_L_'+e,LG+'shoulder_plate_L.stl',S)
-        add('screws_plate_R_'+e,'heads:plate',S);add('screws_plate_L_'+e,'heads:plate-',S);add('screws_shoulder_'+e,'heads:shoulder',S)
+        
+        for s in(1,-1): add(f'grommet{s:+d}_'+e,LG+'grommet_insert.stl',S@T([32*s,-72.5,-26])@R(90,[1,0,0]))
         add('lead_grommet_'+e,CH+'lead_notch_grommet.stl',S)
     Mf=T([33.8,11.6,-9.5])@R(180,[0,0,1])@R(90,[0,1,0])
     sv=T([-12.5,0,0]); flip=R(180,[0,0,1])
@@ -116,8 +121,7 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
      ('femur',LG+'femur_R.stl',H),('servo_hfe',asset('servo.stl'),H@flip@sv),
      ('knee_arm',LG+'knee_arm.stl',H@T([59,0,17.75])),
      ('tibia',LG+'tibia_R.stl',K),('servo_kfe',asset('servo.stl'),K@flip@sv),
-     ('screws_coax','heads:coax',np.eye(4)),('ties_coax','heads:hip_ties',np.eye(4)),('screws_hfe_block','heads:hfe_block',np.eye(4)),
-     ('screws_femur','heads:femur',H),('screws_knee_arm','heads:knee_arm',H@T([59,0,17.75])),
+     ('ties_coax','heads:hip_ties',np.eye(4)),*((n,'part:leg:'+n,{'I':np.eye(4),'H':H,'K':K}[f]) for n,f,*_ in pm.names('leg')),
      ('clip_femur',LG+'cable_clip.stl',H@T(CLIPS['femur'])@R(180,[1,0,0])),
      ('clip_tibia',LG+'cable_clip.stl',K@T(CLIPS['tibia'])@R(180,[1,0,0])),
      ('hip_clip',LG+'hip_clip.stl',T([0,0,-38.4])@R(180,[0,1,0])),
@@ -157,7 +161,15 @@ KNOWN=[
  (r'.*:knee_arm',r'.*:servo_kfe',135,'same disc'),
  (r'.*:coax',r'.*:servo_hfe',135,'same disc; it is lobed, so 118 to 129 with the angle'),
  (r'shoulder_.',r'lead_grommet_.',56,'TPU grommet clipped on the notch'),
- (r'trunk',r'floor_plate',1.5,'plate edge on the floor fillet'),
+ (r'shoulder_.',r'grommet.*',100,'TPU grommet O12.7 squeezed into its O12 hole'),
+ (r'.*:servo_...',r'.*:screw .*',70,'screw threads in the servo horn, wheel or case'),
+ (r'.*:servo_haa',r'screw roll, .*',70,'screw threads in the servo horn or wheel; the servo is drawn as one body, so its holes turn away'),
+ (r'screw lidar to adapter',r'L2',115,'screw threads in the lidar base'),
+ (r'screw camera',r'D456',42,'screw threads in the camera'),
+ (r'SW1',r'shoulder_F',3,'square switch body, 1 mm corner radius in the hole'),
+ (r'clamp_pads',r'jetson_case',60,'soft pad squeezed on the case'),
+ (r'.*_board',r'standoffs_.*',1.5,'round hole drawn with few facets'),
+ (r'trunk',r'plain nut, .*',1,'nut in the stock slot'),
 ]
 def judge(hits,used):
     """-> the hits that no KNOWN row covers"""
