@@ -4,7 +4,10 @@ Every step here is run by `hardware/cad/assembly_check.py`: the part is brought 
 what is already on, then each screw needs a tool that turns. It runs on every CAD pull
 request. **Calculated, at drawing size. Nothing here is proven on real parts yet.**
 
-Not in the check: real servo plugs, wires, board standoffs, how far rubber stretches, and how
+Servo plugs, measured by Aiden (head 9.8 x 4.6 on 2026-08-05; both cables side by side 15.1 wide, under 5.9 high
+on 2026-07-10): they pass the 19 mm wide tunnels of shin, thigh and hip block, there also with the clip and ties on.
+
+Not in the check: bend of the servo wires, other wires, board standoffs, how far rubber stretches, and how
 true a print comes out. Every rigid joint has at least 0.2 mm of side play in the drawing.
 Tightest: hip outer block 0.25, riser between the shoulders 0.25, servos in their pockets 0.31.
 If one binds, file it. Do not pull it in with the screws.

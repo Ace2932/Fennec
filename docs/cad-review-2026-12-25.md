@@ -36,7 +36,7 @@ Also done: cradle screw heads, pod column, knee bumper, screws that bottomed, vi
 
 **Found on the way: the range table was read with the front knees bent the wrong way.** The table's knee angle is in the CAD leg frame, the robot's is not. `nova_ops.rom_envelope` converted the hip but not the knee, so each front leg used the row of a knee bent forward. The table also had no shoulder and no trunk in it. Both are fixed, and `hfe_envelope.frame_check()` compares the CAD foot with the kinematic foot on every rebuild.
 
-**Still open:** servo case screw length, clamp bar gap, real plug sizes (all need a caliper), and the list under "Not finished".
+**Still open:** servo case screw length, clamp bar gap, real Jetson plug sizes (all need a caliper; the servo plugs were already measured, 9.8 x 4.6, and fit), and the list under "Not finished".
 
 ## Does a gate catch each one now?
 

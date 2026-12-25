@@ -214,7 +214,7 @@ Bolt the rear shoulder to the trunk before you print 3. It is the joint that cha
 ~~The coax, head, ears and pod changed too, but no record says that they were printed.~~
 Aiden, 2026-12-25: most of the coax, head, ears and pod were printed. They are on the list now.
 Print one `coax_R` first and do leg steps 5 to 8 of [build-order.md](build-order.md) with the printed
-thigh. It is the only test of the servo plugs in their tunnel.
+thigh. The measured servo plugs fit the tunnels on paper (build-order.md); this tries it for real.
 `oled_tray` changed by 0.45 mm. If it is printed, file that much off the outer face of the two rear legs.
 Clamp bars: wait for the Jetson case measurement.
 
