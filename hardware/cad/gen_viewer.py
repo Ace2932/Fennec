@@ -147,19 +147,26 @@ S2T_f = np.array([[0, 1, 0, HIP_FA], [1, 0, 0, 0],
                   [0, 0, 1, HIP_Z], [0, 0, 0, 1.0]])
 W_FR = S2T_f @ T([HIP_LAT, 0, 0]) @ MIR
 MY = np.eye(4); MY[1, 1] = -1
-Trear = T([-2 * HIP_FA, 0, 0])
-# preview: FR base=W_FR; RR = Trear@W_FR; FL = MY@W_FR; RL = MY@Trear@W_FR
+# REAR = the front placement YAWED 180 about Z (check_fit.py coax_to_trunk_bases,
+# corrected there 2026-07-26). This file kept the older pure translation until
+# 2026-12-25, so every render since showed the rear legs 23.2 mm too far back.
+# The yaw swaps sides, so each rear corner takes the opposite front leg.
+YAW = R(180, [0, 0, 1])
 LEGS = {
     "FR": {"base": mat_list(W_FR), "side": "R"},
-    "RR": {"base": mat_list(Trear @ W_FR), "side": "R"},
+    "RR": {"base": mat_list(YAW @ MY @ W_FR), "side": "L"},
     "FL": {"base": mat_list(MY @ W_FR), "side": "L"},
-    "RL": {"base": mat_list(MY @ Trear @ W_FR), "side": "L"},
+    "RL": {"base": mat_list(YAW @ W_FR), "side": "R"},
 }
+# both hip-pitch axes sit 11.6 mm TOWARD the trunk from the hip station
+for _n, _l in LEGS.items():
+    _x = (np.array(_l["base"]).reshape(4, 4).T @ np.array(HFE_PT + [1.0]))[0]
+    assert abs(abs(_x) - (HIP_FA - 11.6)) < 1e-6, f"{_n}: hip pitch axis at x {_x:.1f}"
 # hip axis point in world for the HAA roll (x-axis through the hip).
 # MUST equal where each leg's base maps the coax spline (coax-frame origin)
 # — else HAA rotates about an axis offset from the hip and the coax ORBITS
 # (lifts + swings) instead of spinning in place. FR base -> (+FA,+LAT,Z);
-# MY mirror flips y for the left legs; Trear flips x for the rear.
+# MY mirror flips y for the left legs; YAW turns the front pair into the rear.
 HIP_PT = {"FR": [HIP_FA, HIP_LAT, HIP_Z], "RR": [-HIP_FA, HIP_LAT, HIP_Z],
           "FL": [HIP_FA, -HIP_LAT, HIP_Z], "RL": [-HIP_FA, -HIP_LAT, HIP_Z]}
 # haa roll sign so +slider = outboard for every leg (right y<0 -> +roll

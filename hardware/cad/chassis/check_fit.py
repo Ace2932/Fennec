@@ -811,11 +811,11 @@ FLOOR_MIN = {4.0: 1.5, 3.0: 1.0}
 ACCEPTED_THIN = {('l2_adapter.stl', 'crown-mount')}  # #70b: 5mm plate + L2 on
     # top + bolt from below -> can't thicken either way; already short insert.
     # Design decision pending (M3x3 insert vs plate redesign).
+EAR_BOLTS = ((74.5, 4), (83.5, 17))   # head.scad / head_ear.scad EAR_BOLTS (+y ear)
+EAR_HS_DEP = 4.7                      # head.scad EAR_HS_DEPTH
 FLOOR_BORES = [
-    ('head.stl',          (77,  10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
-    ('head.stl',          (77, -10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
-    ('head.stl',          (83,  10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
-    ('head.stl',          (83, -10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
+    *[('head.stl', (x, sy * y, 131), (0, 0, -1), EAR_HS_DEP, 4.0, 'ear-pad')
+      for x, y in EAR_BOLTS for sy in (1, -1)],
     ('l2_adapter.stl',    (114,  9, 128),   (0, 0,  1), 4.2, 4.0, 'crown-mount'),
     ('l2_adapter.stl',    (114, -9, 128),   (0, 0,  1), 4.2, 4.0, 'crown-mount'),
     ('battery_pocket.stl',(-35, 27.5, -0.2),(0, 0, -1), 4.2, 4.0, 'pad'),
@@ -1460,44 +1460,42 @@ def main():
     # 2026-07-11); build_all.sh has rendered head_ear/head_ear_L/skid_rail
     # since 2026-07-08/07-06 but nothing ever checked them. -----------------
     print('-- case 15 (LA-22a): head_ear / skid_rail / mirrored-LEFT shoulder --')
-    # head.scad: heat-set bore = translate([ex, sy*10, CROWN_Z0+7-6.2])
-    # cylinder(d=4.0, h=6.2+EPS) -- CROWN_Z0=124, so the bore spans z
-    # 124.8..131.05 (from the pad TOP z131 down to a BLIND floor at 124.8,
-    # only 0.8mm above CROWN_Z0=124). head_ear.scad's clearance bore
-    # (translate([ex,10,PAD_Z-EPS]) cylinder(d=M3_CLEAR,h=4+2*EPS), PAD_Z=131)
-    # spans z 130.95..135.05 through the foot flange. The two bores meet
-    # at the pad top (z~131) and share the same (ex, sy*10) axis.
+    # head.scad: heat-set bores at EAR_BOLTS, z 126.3..131 (blind floor 2.3
+    # above CROWN_Z0=124; was 4.2 deep). head_ear.scad's clearance bore spans
+    # z 130.95..135.05 through the foot flange. They meet at the pad top
+    # (z~131) and share an axis. Whether a DRIVER reaches them: access_check.py.
     EAR_BOLT_Z0, EAR_BOLT_Z1 = 130.95, 135.05
-    EAR_FLOOR_Z0, EAR_FLOOR_Z1 = 124.05, 124.7   # the 0.8mm blind floor below the heat-set
+    EAR_FLOOR_Z0, EAR_FLOOR_Z1 = 124.05, 126.2   # the 2.3mm blind floor below the heat-set
     EAR_WALL_R = 2.3                              # just past the Ø4 bore's own 2mm radius
     EAR_WALL_Z = 128.0                             # mid-bore
     for side, ear_file, sy in (('R', 'head_ear.stl', 1), ('L', 'head_ear_L.stl', -1)):
         ear = trimesh.load(ear_file)
-        for ex in (77, 83):
+        for ex, ey in EAR_BOLTS:
+            ey *= sy
             # ear's own M3 clearance bore must be OPEN through its foot flange
-            pts = np.array([[ex, sy * 10, z]
+            pts = np.array([[ex, ey, z]
                             for z in np.linspace(EAR_BOLT_Z0 + 0.3, EAR_BOLT_Z1 - 0.3, 6)])
             n = int(ear.contains(pts).sum())
             tag = 'OK  ' if n == 0 else 'FAIL'
-            print(f'{tag}  head_ear_{side} bolt clearance x={ex} y={sy * 10:+d}: '
+            print(f'{tag}  head_ear_{side} bolt clearance x={ex} y={ey:+d}: '
                   f'{n}/{len(pts)} axis pts land in solid')
             bad |= n > 0
             # matching head heat-set: the blind floor below the bore, AND
             # the wall material just past the bore's own radius, must both
             # be SOLID -- otherwise the insert has nothing to bite into
             # (same concern AUD-12/case 14 caught for the head-boss inserts).
-            pts = np.array([[ex, sy * 10, z]
+            pts = np.array([[ex, ey, z]
                             for z in np.linspace(EAR_FLOOR_Z0, EAR_FLOOR_Z1, 5)])
             n = int(head.contains(pts).sum())
             tag = 'OK  ' if n == len(pts) else 'FAIL'
-            print(f'{tag}  head heat-set floor under ear_{side} x={ex} y={sy * 10:+d}: '
+            print(f'{tag}  head heat-set floor under ear_{side} x={ex} y={ey:+d}: '
                   f'{n}/{len(pts)} axis pts land in solid')
             bad |= n < len(pts)
-            ring = np.array([[ex + EAR_WALL_R * np.cos(a), sy * 10 + EAR_WALL_R * np.sin(a),
+            ring = np.array([[ex + EAR_WALL_R * np.cos(a), ey + EAR_WALL_R * np.sin(a),
                              EAR_WALL_Z] for a in np.linspace(0, 2 * np.pi, 8, endpoint=False)])
             n = int(head.contains(ring).sum())
             tag = 'OK  ' if n == len(ring) else 'FAIL'
-            print(f'{tag}  head heat-set wall under ear_{side} x={ex} y={sy * 10:+d}: '
+            print(f'{tag}  head heat-set wall under ear_{side} x={ex} y={ey:+d}: '
                   f'{n}/{len(ring)} ring pts land in solid')
             bad |= n < len(ring)
         # L2 / D456 clearance: the ear panel leans up/out from the rear pad --
@@ -1799,51 +1797,8 @@ def main():
     hits = podp[box.contains(podp)]
     bad |= report('control pod vs mezzanine stack envelope', hits)
 
-    # -- case_slot_grommet (TPU -Y CASE_SLOT edge liner, #41 follow-up) vs the
-    # REAL neighboring hardware it has to clear: the cradle uprights + -y tie
-    # rail (jetson_case_mount.stl), both clamp bars, and the official case
-    # envelope. These are all real, unaffected meshes -- any hit here is a
-    # genuine design collision, hard-failed like every other case-12 pair.
-    grommet = trimesh.load('case_slot_grommet.stl')
-    grp = sample(grommet, 6000, 1500, seed=9)
-    hits = grp[cradle.contains(grp)]
-    bad |= report_depth('case_slot_grommet vs cradle (jetson_case_mount)',
-                        hits, cradle, noise_mm=NOISE_PART_MM)
-    for side, bar in (('+y', clamp_bar_R), ('-y', clamp_bar_L)):
-        hits = grp[bar.contains(grp)]
-        bad |= report_depth(f'case_slot_grommet vs clamp bar ({side})',
-                            hits, bar, noise_mm=NOISE_PART_MM)
-    hits = grp[case.contains(grp)]
-    bad |= report('case_slot_grommet vs official case envelope', hits)
-
-    # WARN (informational, does not fail the gate): riser_bay.scad's
-    # CASE_SLOT cut (rounded_slot(..., r=4) on a 4.5mm-wide slot) blows out
-    # past its own documented bounds -- see case_slot_grommet.scad's header
-    # FLAG for the full writeup. Quantify it every gate run so it stays
-    # visible until riser_bay.scad gets the r-fix: what fraction of the
-    # grommet's own volume actually lands inside SOLID riser material in
-    # the CURRENT (unfixed) mesh -- low means the liner has nothing to grip.
-    lo, hi = grommet.bounds
-    rng = np.random.default_rng(9)
-    gvol = rng.uniform(lo, hi, (20000, 3))
-    gvol = gvol[grommet.contains(gvol)][:4000]
-    grip_frac = float(riser.contains(gvol).mean()) if len(gvol) else 0.0
-    # The CASE_SLOT r=4 blowout is FIXED (riser_bay.scad 2026-07-10, slot
-    # widened to 9mm). This liner is an EDGE CLIP (spine + one bottom leg over
-    # a 4mm deck edge), NOT a closed-bore grommet -- most of its volume is the
-    # exposed cable channel in the slot VOID by design, so "% inside solid"
-    # caps well under 100%. The old ">85%" target was carried over from the
-    # closed-bore grommet_insert intuition and is not meaningful here. Primary
-    # retention = the zip-tie tab (per the .scad header); spine interference +
-    # bottom leg are secondary. Report FYI; only flag if implausibly low.
-    # grip% is an INVERTED proxy for this open edge liner: more overlap = the
-    # leg jammed deeper into the rigid skirt = LESS installable, not more
-    # secure. Retention is the zip-tie tab by design, so this NEVER gates --
-    # pure FYI (LEG_REACH is sized for installability, which reads ~12%).
-    print(f'NOTE  case_slot_grommet edge-clip: {grip_frac * 100:.0f}% of its '
-          f'volume overlaps solid riser (leg backstops on the skirt inner face; '
-          f'the rest is the exposed cable channel + bay air, by design). '
-          f'grip% is an inverted proxy — retention = the zip-tie tab. FYI only.')
+    # (case_slot_grommet checks RETIRED 2026-12-25 with the part; the Jetson
+    #  cable path is gated in access_check.py now)
 
     # ---- 13. DERIVED TRUNK (trunk.scad/trunk_build.py) hole alignment -----------
     # trunk.stl replaces the stock mesh with modeled clearance bores (battery

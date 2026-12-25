@@ -68,7 +68,7 @@ quietly dropped so the coverage line reads well.
 
 Usage:
     python slice_plate.py cable_clip:24
-    python slice_plate.py grommet_insert case_slot_grommet lead_notch_grommet:2
+    python slice_plate.py grommet_insert lead_notch_grommet:2
     python slice_plate.py --list
     python slice_plate.py --self-test
 
@@ -242,18 +242,6 @@ PARTS = {
     "skid_rail": Part(
         _chassis("skid_rail.stl"), "TPU 95A", down=None, scad=_chassis("skid_rail.scad"),
         doc="Print: TPU 95A, flat on the key face, 100% infill",
-    ),
-    # MEASURED 2026-08-01, and the reason this tool paid for itself on its first
-    # run. The .scad says "either flat face down", and the mesh's own pose stands
-    # it on the 54 x 3.8 mm EDGE: 11.1 mm tall, 19.2 mm^2 of contact,
-    # slenderness 2.53. Laying it on +Y gives 156.6 mm^2, 3.8 mm tall,
-    # slenderness 0.30 — same part, 8x the grip and a third of the height.
-    # All six faces measured: -Z 19.2 | +Z 43.2 | +Y 156.6 | -Y 64.8 | +-X 8.3.
-    "case_slot_grommet": Part(
-        _chassis("case_slot_grommet.stl"), "TPU 95A", down="+Y",
-        scad=_chassis("case_slot_grommet.scad"),
-        doc="Print: TPU 95A, flat (either flat face down, no supports), 100% infill "
-            "— '+Y' is which 'either', measured: 156.6 mm^2 vs 19.2 as modelled",
     ),
     "lead_notch_grommet": Part(
         _chassis("lead_notch_grommet.stl"), "TPU 95A", down=None,

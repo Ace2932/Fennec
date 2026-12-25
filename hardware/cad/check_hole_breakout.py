@@ -219,13 +219,14 @@ ALLOW.update(_allow(
     ("-63.4", "-40.0", "67.4"), ("-63.4", "40.0", "67.4"),
     ("63.4", "-40.0", "67.4"), ("63.4", "40.0", "67.4"),
 ))
+
 ALLOW.update(_allow(
     "riser_bay",
-    "CASE_SLOT cable-drop opening: rounded_slot() hull() of 4 corner "
-    "circles (r=2.0), same shape as floor_plate's rear cutout -- L113-121, "
-    "159-163, 205.",
-    ("-28.0", "-47.0", "67.8"), ("-28.0", "-42.0", "67.8"),
-    ("28.0", "-47.0", "67.8"), ("28.0", "-42.0", "67.8"),
+    "TIE_RELIEF: a groove in the skirt / rear end wall that lets the cradle-tie "
+    "head and driver come straight up from below. It holds nothing; the screw "
+    "seats on the deck around its own O2.3 hole. Gated by access_check.py.",
+    *[(x, y, z) for x in ("-59.0", "47.3") for y in ("-50.4", "50.4", "-50.3", "50.3")
+      for z in ("28.9", "29.0")],
 ))
 
 # ---- spacer.scad ----------------------------------------------------------------

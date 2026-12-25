@@ -62,8 +62,9 @@
 // was a 260 mm^2 footprint on a 52 mm-tall part, which risks losing the whole
 // print rather than one bore mouth.
 //
-// NOTE: light central 4x M3 mount — the E-stop is a PALM slap, not a hammer; a
-// very hard strike may flex the deck (acceptable).
+// NOTE: light central 4x M2x6 mount (was written M3; the holes are M2. x6, not
+// x8: 3.5 of column + the riser's 4.05 deep bore = an x8 bottoms by 0.45). The
+// feet, not these screws, take the slap.
 
 $fn = 48; EPS = 0.05;
 M3_CLEAR = 3.4; M2_CLEAR = 2.3;
@@ -78,6 +79,11 @@ ES_HOLE  = 22.6;                   // Ø22 thread + clearance
 DECK_Z   = 90; DECK_T = 5;         // top deck z90..95 (E-stop mounts here)
 DECK_X0  = -103; DECK_X1 = -63.35; // deck x-103..-63.35 (over the pocket)
 DECK_Y0  = -26; DECK_Y1 = 26;      // deck SYMMETRIC now (OLED split off, #40)
+// FEET (2026-12-25): the 3.5 mm column alone carried the slap, ~33 MPa at 100 N
+// (calculated). 2 feet at the rear corners now land on the rear shoulder's deck
+// (top z79.55, solid outside the |y|<26 notch) after 0.3 mm of flex.
+FOOT     = [-103, -93, 24, 32];    // x0 x1 |y0| |y1|
+FOOT_Z0  = 79.85;
 
 module control_pod() {
     difference() {
@@ -96,6 +102,11 @@ module control_pod() {
             for (sy = [-1, 1])
                 translate([DECK_X0, sy > 0 ? 17 : -21, 78])
                     cube([BOSS_X - DECK_X0, 4, DECK_Z - 78 + 1]);
+            // tie the gussets to the column (3 mm of air between them before)
+            translate([COL_X0, -21, 78]) cube([BOSS_X - COL_X0, 42, DECK_Z - 78 + 1]);
+            for (sy = [-1, 1])
+                translate([FOOT[0], sy > 0 ? FOOT[2] : -FOOT[3], FOOT_Z0])
+                    cube([FOOT[1] - FOOT[0], FOOT[3] - FOOT[2], DECK_Z + DECK_T - FOOT_Z0]);
         }
         // ---- mount bolt clearances (axis x, through the column into the bosses)
         for (b = MOUNT)

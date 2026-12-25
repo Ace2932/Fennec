@@ -100,12 +100,12 @@ The `~100 g` budget in §0 checks out: the full set is **~102 g**.
 | skid_rail | 2 | 4.7 | ~11 | ✅ printed |
 | cable_clip | 27 | 0.85 | ~28 | ✅ printed 2026-08-01 — 20 install (5/leg) + 7 spares |
 | grommet_insert | 11 (LA-25 ladder) | 0.40 / 0.43 / 0.46 | ~5.9 | ⬜ 1× OD 12.2 (negative control) + 5× **12.7** (tracked default) + 5× 13.2 — see the ladder note below |
-| case_slot_grommet | 1 | 0.55 | ~1 | ⬜ |
+| ~~case_slot_grommet~~ | ~~1~~ 0 | 0.55 | — | ❌ RETIRED 2026-12-25 |
 | lead_notch_grommet | 2 | 0.24 | ~1 | ⬜ |
 
 **~101 g printed, ~7 g remaining** (updated 2026-08-01). There is no large TPU job
 left on this project — the biggest single TPU part is a 6.5 cm³ knee_bumper, and
-every one of those is printed. Remaining: **1× `case_slot_grommet`, 2×
+every one of those is printed. Remaining: **~~1× `case_slot_grommet`,~~ 2×
 `lead_notch_grommet`, 11× `grommet_insert` (the LA-25 OD ladder)** ≈ 7 g total.
 Was "~5 g / 6× grommet_insert" — the ladder replaced the flat 6-off, see below.
 
@@ -149,6 +149,18 @@ i.e. straight down through the flat base at **10 mm spacing** — which is exact
 of the five per-leg stations are that: **femur x44, femur x84, tibia x58.** Those
 match by construction.
 
+> **2026-12-25: only the hole spacing matches. Placed on the meshes, 1 of the 5
+> stations takes the clip as printed.** The cable grooves (2026-08-06) came after it.
+>
+> | station | clip as printed | do this |
+> |---|---|---|
+> | femur x84 | ✅ flat, 0 mm³ overlap | fit it (4 clips) |
+> | femur x44 | ❌ 1.4 mm too long for the groove (20 mm³ into the hip-side ramp) | trim 2 mm off the hip-side end with scissors, then fit (4 clips) |
+> | tibia x58 | ❌ straddles the 3.2 mm step at the groove end; 84 of 288 mm² touches | no clip: tie through the x58 pair, the groove already holds the cable |
+> | coax tunnel exit, coax connector bay | ❌ no vertical hole pair (table below) | no clip: plain tie through the side holes, spiral wrap over the loop |
+>
+> So 8 of the 27 printed clips get used. Measured in CAD, not on parts.
+
 The other two stations are **not the same kind of anchor**:
 
 | station | source | geometry |
@@ -187,7 +199,7 @@ inner-face gap median 0.277 / p90 0.505 against the 0.4 median limit).
 Studio never consults it, so it is reproduced here — and a test keeps the two in sync,
 because the first version of this table drifted between being written and being merged.
 
-**12 parts need supports; 19 must have them OFF.** Check before every print.
+**12 parts need supports; 18 must have them OFF.** Check before every print.
 
 **SUPPORTS ON:**
 
@@ -211,7 +223,6 @@ because the first version of this table drifted between being written and being 
 | part | material | orientation |
 |---|---|---|
 | `cable_clip` | TPU 95A | as modelled |
-| `case_slot_grommet` | TPU 95A | +Y |
 | `control_pod` | PETG-CF | +Z |
 | `floor_plate` | PETG-CF | as modelled |
 | `grommet_insert` | TPU 95A | as modelled |
@@ -266,7 +277,7 @@ machine can act on, plus three gates the GUI has no way to run:
 
 ```
 proj/.venv/bin/python hardware/cad/slice_plate.py --list                 # registry + coverage
-proj/.venv/bin/python hardware/cad/slice_plate.py grommet_insert case_slot_grommet lead_notch_grommet:2
+proj/.venv/bin/python hardware/cad/slice_plate.py grommet_insert lead_notch_grommet:2
 proj/.venv/bin/python hardware/cad/slice_plate.py --self-test            # prove the verify step fires
 ```
 
@@ -531,15 +542,18 @@ batching them.
         nyloc, no under-deck access needed. Front pair now at (117,±20)
         (moved off the shoulder's rear-wall rib onto the flat deck); rear
         pair unchanged at (146,±19.5).
-      - (2) **head → bracket** — 4× M3 driven from the REAR (behind the bracket
+      - (2) **head → bracket** — 4× **nylon M3×10** (not ×12, it bottoms) driven from the REAR (behind the bracket
         wall, x<113, open above the deck) into the boss heat-sets. The aft-gusset
         driver notches clear the ball-key. (Old front-drive was blocked by the
         pillar — access audit.) Head lifts on with the D456 already attached.
       - (3) **l2_adapter (+L2) → crown** — slide the front tongue under the crown
         front lip, then 2× M3 UP from below the crown rear lip into the adapter
-        heat-sets (110,±14). No front bolt (front was unreachable).
-      - (4) **ears → pad** — 2× M3 each straight down into the pad heat-sets
-        (77/83,±10); bolts sit inboard of the ear panel so the driver clears.
+        heat-sets (~~110,±14~~ 114,±9). No front bolt (front was unreachable).
+        L2 cable slot to the REAR, +y; lay the cable into the shelf notch.
+      - (4) **ears → pad** — 2× M3 each straight down into the pad heat-sets,
+        ~~(77/83,±10); bolts sit inboard of the ear panel so the driver clears~~
+        **M3×8 at (74.5,±4) and (83.5,±17)** (2026-12-25: the ear blade covered the
+        old ones). Do this step LAST: the L2 slides in through the ears' space.
 - [ ] Fit checks (leg_v6 README "Verify"): **servo drop-in — the pocket is
       0.45 slip + NEW 0.1 anti-rotation ribs (±Y case flats): the servo should
       drop FREE, then not rotate; if a tight print binds, file the rib tips (a
@@ -575,7 +589,7 @@ batching them.
       printing probe the floor (~1.5mm, no witness/pinhole from a thin Z-print).
       `ARM_THK` is shared, so it can't be locally deepened without a wider change.
 - [ ] knee_bumper: clips over the tibia knee-block, wraps the bottom, stays put
-- [ ] head→bracket: 4× M3 boss bolts land; bracket base bolts drill the deck
+- [ ] head→bracket: 4× M3 boss bolts land; ~~bracket base bolts drill the deck~~ base bolts go into the printed-in deck inserts
 - [ ] Shoe: snap onto the toe_v2 seat (tabs into pockets, lips over the
       disc), pin θ if slop, photo for dimensions.md
 - [ ] **Static test A — tibia**: scrap block clamped in the KFE pocket,
@@ -611,7 +625,8 @@ batching them.
       TOP heat-sets (from above) + BASE heat-sets (from below) → bolt the cradle
       to the deck → assemble the case fully (bezel on the +y face) OFF-robot →
       DROP it in (ports face −y/right) → **plug the −y STRAIGHT cables now (full
-      access)** → route cables through riser −Y `CASE_SLOT` x−30..30/y−51.5..−47 →
+      access)** → (2026-12-25: route the cables up through the riser's −Y `CASE_BAYS`
+      BEFORE the cradle and case go on, see `hardware/wiring/README.md`) →
       bay (~~bolt on `jetson_cowl` ×1 to shield the plugs~~ — `jetson_cowl`
       RETIRED 2026-07-10, #41, superseded by right-angle plug adapters; cables
       drop through the slot unshielded now) → bolt the 2 `jetson_clamp_bar`s onto
@@ -676,9 +691,9 @@ batching them.
 - [ ] Riser shake test (0.45 lateral tab slack) after hold-down screws
 - [ ] **E-stop pod mounted + wired BEFORE first bus power** — ✅ HOME RESOLVED
       2026-07-08: `control_pod.scad` (rear-top, bolts to the riser rear wall's
-      new pod-mount pad, 4× M3). E-stop mushroom UP (slap-down) on the deck; the
+      new pod-mount pad, 4× ~~M3~~ **M2×6**, 2026-12-25). E-stop mushroom UP (slap-down) on the deck; the
       Ø32 block hangs in the rear pocket (verified clear); SSD1331 OLED on the
       tilted rear panel. Cables drop the Ø10 grommet → riser bay → power-board NC
       lines (leg+hip+L2 EN) + Arduino Nano SPI. **Riser RE-PRINTS** (added the
-      pod pad + grommet + guard exception). Mount is a light central 4× M3 — E-stop
+      pod pad + grommet + guard exception). Mount is a light central 4× M2, plus 2 feet on the rear shoulder deck (2026-12-25) — E-stop
       is a palm slap, not a hammer

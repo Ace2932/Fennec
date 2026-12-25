@@ -30,19 +30,19 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
 
 | Part | Status | Notes |
 |---|---|---|
-| `riser_bay.scad` | designed, gated | one print, 126.7 × 110 × 42.9 (z 29.0..71.9). **Reworked 2026-07-07 for the case pivot**: dropped the 96.5×75.4 Jetson standoff grid + all hood pads/inserts; added the case PORT-END cable slot (x −58..−46, y ±18 = also the case bottom-vent breather), 4 cradle deck ties (47.3/−59.0, ±50.35). **Head interface RETIRED 2026-07-07** — the L2-column deck base, L2 cable drop, front-wall camera register + USB grommet removed (head moved fwd onto `neck_bracket.scad`); **SMA bulkheads also removed** — WiFi MIMO antennas consolidated to the head ears (higher, clear of the CF chassis) |
+| `riser_bay.scad` | designed, gated | one print, 126.7 × 110 × 42.9 (z 29.0..71.9). **Reworked 2026-07-07 for the case pivot**: dropped the 96.5×75.4 Jetson standoff grid + all hood pads/inserts; added ~~the case PORT-END cable slot (x −58..−46, y ±18 = also the case bottom-vent breather)~~ 3 cable bays under the case's −y port face (`CASE_BAYS`, x −30..30, open to the outside; 2026-12-25) and a front cable window (`CABLE_WIN`), 4 cradle deck ties (47.3/−59.0, ±50.35). **Head interface RETIRED 2026-07-07** — the L2-column deck base, L2 cable drop, front-wall camera register + USB grommet removed (head moved fwd onto `neck_bracket.scad`); **SMA bulkheads also removed** — WiFi MIMO antennas consolidated to the head ears (higher, clear of the CF chassis) |
 | `spacer.scad` | **RETIRED** | Jetson standoff washers — unused now the board is in the official case (kept in build_all for reference) |
 | `trunk.scad` / `trunk_build.py` | **designed, gated (2026-07-10)** | **DERIVED TRUNK** — stock Nova-SM3 trunk geometry (unmodified, imported) + 10 MODELED fastener bores (battery mount ×6, shoulder-foot CSK ×4) so nothing is drilled at assembly; the shoulder-flange end-wall bores (×8) turned out to be already-stock (measured), no cut needed. Shipped `trunk.stl` is built by `trunk_build.py` (trimesh + manifold3d) — see its docstring for why, not the OpenSCAD render (a pre-existing, hole-unrelated mesh-tessellation quirk in the stock STL fails a strict watertight re-check under either engine; `check_fit.py`'s own in-memory asserts are the real gate). `check_fit.py` case 13 verifies every hole sits on its mating part's bolt axis |
-| `battery_pocket.scad` | designed, gated | rear-loading belly tray, 6× M3 sandwich mount through the floor (**part-5 plate must adopt the (±40/0, ±26.5) pattern**; hole now MODELED in `trunk.scad`, no drilling), velcro fence at the rear opening |
-| `head.scad` | **RE-ARCHITECTED + gated (2026-07-07)** | **forward HEAD on the front-shoulder "neck"** — moved OFF the riser front and FORWARD onto the front-shoulder top so it projects ahead like a fox (not a turret). Bolts to `neck_bracket.scad`, NOT the riser. Sensors shifted **DX+73 DZ+6** vs the old riser head (`forward_head_study.py` = the proof): D456 27° down-tilted face, back-face ctr **(143,0,111.5)**, body x136.4..172.7 z86.8..124.4 y±61.9; L2 crown center **x126.5**, optical z~160, seat 128. Camera bottom clears the front horn-plate top (+2.0) + the bracket base (+3.25); camera top +3.6 under the L2. **0 front-leg hits** across the full ROM. Mounts via a rear boss → 4× M3 into the bracket wall (tall couple). L2 = 4 crown screws from below; camera bolts on the bench. **Right-angle USB-C** (BOM). Print BOSS-DOWN. STYLE (fennec ears/skull) = WIP, default off |
-| `neck_bracket.scad` | **designed, gated (2026-07-07)** | **front-shoulder-deck adapter** for the fwd head (user call: separate bracket, keeps the shoulder gate-clean + print-2-identical, head stays removable). Base plate on the deck top (z79.55); **4 corner bolts drill THROUGH the deck at first assembly** (M3 + nyloc below, reached through the deck window + open aperture — NO shoulder-mesh change). Tall rear mount wall (x113..121, to z106) with 4× M3 heat-sets (rows z89/100) = the head-mount face; aft gusset + base-bolt couple react the forward-tipping moment. Cable slot over the deck window (L2 pigtail → C-box → trunk). Print base-down, PA6-CF |
+| `battery_pocket.scad` | designed, gated | rear-loading belly tray, 6× M3 sandwich mount through the floor (**pattern is (−35/0/+40, ±27.5)**, ~~(±40/0, ±26.5)~~, 2026-12-25; hole now MODELED in `trunk.scad`, no drilling), velcro fence at the rear opening |
+| `head.scad` | **RE-ARCHITECTED + gated (2026-07-07)** | **forward HEAD on the front-shoulder "neck"** — moved OFF the riser front and FORWARD onto the front-shoulder top so it projects ahead like a fox (not a turret). Bolts to `neck_bracket.scad`, NOT the riser. Sensors shifted **DX+73 DZ+6** vs the old riser head (`forward_head_study.py` = the proof): D456 27° down-tilted face, back-face ctr **(143,0,111.5)**, body x136.4..172.7 z86.8..124.4 y±61.9; L2 crown center **x126.5**, optical z~160, seat 128. Camera bottom clears the front horn-plate top (+2.0) + the bracket base (+3.25); camera top +3.6 under the L2. **0 front-leg hits** across the full ROM. Mounts via a rear boss → 4× M3 into the bracket wall (tall couple). L2 = 4 crown screws from below; camera bolts on the bench. **Right-angle USB-C** (BOM). Print ~~BOSS-DOWN~~ CROWN/PAD-DOWN with tree supports (`print-batch.md`). STYLE (fennec ears/skull) = WIP, default off |
+| `neck_bracket.scad` | **designed, gated (2026-07-07)** | **front-shoulder-deck adapter** for the fwd head (user call: separate bracket, keeps the shoulder gate-clean + print-2-identical, head stays removable). Base plate on the deck top (z79.55); ~~**4 corner bolts drill THROUGH the deck at first assembly** (M3 + nyloc below, reached through the deck window + open aperture — NO shoulder-mesh change)~~ **4× M3×8 down into M3×3.8 inserts in the shoulder deck** at (117, ±20) and (146, ±19.5): printed-in bores since 2026-07-10, nothing to drill (row corrected 2026-12-25). Tall rear mount wall (x113..121, to z106) with 4× M3 heat-sets (rows z89/100) = the head-mount face; aft gusset + base-bolt couple react the forward-tipping moment. Cable slot over the deck window (L2 pigtail → C-box → trunk). Print base-down, PA6-CF |
 | ~~`l2_mast.scad`~~ **RETIRED** | → `head.scad` | standalone L2 mast; folded into the head crown. File kept (RETIRED header) for its reused bore/flange/bolt knowledge; not built, not gated |
 | ~~`d456_head.scad`~~ **RETIRED** | → `head.scad` | v3 periscope; tilted the D456 UP behind the chassis and the trunk front cut its near-ground view. File kept (RETIRED header) for its D456 2×M3@94.4 mount + USB-C routing knowledge; not built, not gated |
 | `../leg_v6/shoulder.scad` | **rev'd ×4** | + center notch (x ±26 above z 19.5) + 2× Ø3.4 riser holes (x ±40, z 29.35) + **battery-lead bottom notch** (x ±10 to z −26 = trunk z 12) + **flange floor FEET + deck gussets** (2026-07-06 joint-stiffening, user catch "barely connected": feet bolt the flange bottom to the trunk floor corners at (±59.5, ±42) — M3×14 csk from BELOW, hole now MODELED in `trunk.scad` (no drilling; **DONE 2026-07-10** — was the floor_plate drill template); gussets flange→deck-ext at x ±40); leg_v6 + chassis gates re-run (new shoulder-vs-trunk case in check_fit) |
 | `floor_plate.scad` | designed, gated | 2.0 plate = mezzanine seat (top 5.9) + battery-sandwich csk pattern + **drill template** for all 10 floor holes; stack pilots at (−40.5/+33.5, ±33) from the power_v2 fab file (74×66); **stack ctr x −3.5** (rear edge 0.5 off the trunk corner posts, front corners clear the front slabs by 0.8) → rear-only slab trim + CoM −3.5; corner clips for the post base flare; front edge x 45 clears the raised stock "F". **5191 slots REMOVED 2026-07-07** — the calipered block is 61.6×20×46.5 and there is NO clean captive spot on the robot for it (below = leg-crouch space, rear-center = shoulder flange, trunk interior = mezzanine stack; all gate-verified conflicts). **5191 = ASSEMBLY-TIME external mount** (bracket/zip-tie to the rear-shoulder exterior or trunk rear, found empirically with real parts; fuse close to the battery-lead entry). Leads: pack rear → up through the rear shoulder flange notch |
 | `skid_rail.scad` | designed, gated | TPU 95A belly skids ×2 (backlog #15): keyed+glued under the tray, new lowest z −42.2; E-stop-limp collapse lands HERE, not on the pack. Inboard-haa 15° cap verified intact with rails in the crouch gate |
 | ~~tray hood~~ **RETIRED** | — | Jetson heatsink CALIPERED 34.9 (not 21.5) → heatsink top 113.1 collides the L2 plate. **DECISION 2026-07-07 (user): adopt the OFFICIAL JETSON CASE** (110.5×95.2×38.5, `jetson_case_ref.stl`) instead of the bespoke tray+hood. Case on the deck → top 110.4, clears L2 by 4. Drops the hood; E-stop pod + OLED move off the hood (new homes TBD). Repackaging in progress: case cradle mount + L2/D456/SMA refit |
-| `jetson_case_mount.scad` | **designed, gated** (`check_fit.py` case 12) | deck cradle + corner hold-downs for the official case (bottom is vented — mount via 4 drilled corners); riser deck reworked (old Jetson standoffs + hood pads removed). Hold-down consolidated into `jetson_clamp_bar.scad` (2 bars, replaced 4 corner clamps) |
+| `jetson_case_mount.scad` | **designed, gated** (`check_fit.py` case 12) | deck cradle + corner hold-downs for the official case (bottom is vented; ~~mount via 4 drilled corners~~ nothing on the case is drilled, the clamp bars hold it down); riser deck reworked (old Jetson standoffs + hood pads removed). Hold-down consolidated into `jetson_clamp_bar.scad` (2 bars, replaced 4 corner clamps) |
 
 ## Riser design (all trunk-frame numbers)
 
@@ -61,7 +61,9 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
   NEVER structural.
 - **Deck top z 71.9** (= trunk top + 25, outline-locked) and FLAT: every
   fixture is an underslung boss → prints deck-face-down, zero supports.
-- **Jetson Orin Nano devkit**: grid 96.5 × 75.4 at bores
+- ~~**Jetson Orin Nano devkit**~~ **SUPERSEDED 2026-07-07 by the official case**
+  on `jetson_case_mount.scad` (ports face **−y**, no spacers; note added 2026-12-25).
+  Old bare-board text: grid 96.5 × 75.4 at bores
   (−58.25/+38.25, −47.4/+28.0); carrier spans x −60..+40, y −49.4..+30,
   **ports face +y**, plugs drop through the deck slot (x −53..−44, y 26..46).
   Rear fin + mast stay clear of the plug row. Board plane z 78.2
@@ -73,14 +75,15 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
   front head features below (deck L2-column base, front-wall camera register,
   USB grommet) are now **ORPHANED** — pending retire (a riser re-cut + re-gate).
   - **neck bracket → shoulder deck**: base plate on the deck top (z79.55), 4
-    corner bolts drilled THROUGH the deck at first assembly (M3 + nyloc below).
-    No shoulder-mesh change → shoulder stays gate-clean + print-2-identical.
-  - **head → bracket**: a rear boss takes 4× M3 into the bracket's tall wall
+    ~~corner bolts drilled THROUGH the deck at first assembly (M3 + nyloc below)~~
+    M3×8 into printed-in M3×3.8 inserts (no drilling; 2026-12-25).
+    ~~No shoulder-mesh change~~ → shoulder stays gate-clean + print-2-identical.
+  - **head → bracket**: 4× **nylon M3×10** (not ×12, it bottoms; 2026-12-25) through the bracket's tall wall into the head boss
     (rows z89/100) — a tall couple vs the forward-tipping moment. Cables drop
     the neck cable slot → deck window → shoulder C-box → trunk.
 
   Head removal = the 4 boss→bracket bolts → lifts off with the L2 + camera. The
-  bracket stays bolted to the deck (drilled once), so the head is a modular
+  bracket stays bolted to the deck, so the head is a modular
   removable unit for fennec-styling iteration.
 - **SMA bulkheads**: REMOVED 2026-07-07 → the 2× WiFi MIMO antennas now live
   in the **head ears** (Ø6.5 SMA bores, higher + clear of the CF chassis). ⚠
@@ -107,8 +110,9 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
   friction; design-review fix; shake-test at first article). Battery swap =
   strap only, 0 tools.
 - Mount: 6× M3×12 from inside the trunk through the 3.9 floor into
-  full-height boss columns at (x ±40/0, y ±26.5) with side-loaded **M3 nut
-  traps** at z −8.2 (review fix: printable columns + a nut beats an insert
+  ~~full-height boss columns at (x ±40/0, y ±26.5) with side-loaded **M3 nut
+  traps** at z −8.2~~ rim-flange pads at **(x −35/0/+40, y ±27.5) with vertical
+  M3×3.8 inserts, screw M3×10 CSK** (AUD-11 + #68; corrected 2026-12-25). Old text: (review fix: printable columns + a nut beats an insert
   at the pocket's highest-load joint). Floor gets a **modeled Ø3.4
   clearance hole** there (`trunk.scad`/`trunk_build.py`, 2026-07-10 —
   printed in, no drilling; the part-5 plate adopts the same pattern)
@@ -364,9 +368,12 @@ BOM additions flagged: right-angle USB-C cable (D456), velcro strap
 ## Service
 
 battery 0 screws · boards/Teensy/JP1 = **4 flange screws + 2 plugs at the
-Jetson** — the riser lifts with the Jetson case + HEAD (L2 + D456) ALL
-attached, robot standing · L2 = 4 crown screws under it · HEAD = 4 wall-row +
-4 deck screws → lifts off with the L2; camera↔head is bench-only ·
+Jetson** — the riser lifts with the Jetson case ~~+ HEAD (L2 + D456) ALL
+attached~~ (2026-12-25: the head is on the front shoulder, not the riser; its two
+cables lie over the shoulder flange, the riser window is open below, so it lifts
+clear of them), robot standing · **L2 = take both ears off (4× M3×8 from above),
+then 2 screws up through the crown, slide it back** · HEAD = 4 wall-row nylon
+screws → lifts off with the L2; camera↔head is bench-only ·
 legs/shoulders per leg_v6.
 
 ## Build + gate
@@ -374,6 +381,8 @@ legs/shoulders per leg_v6.
 ```bash
 ./build_all.sh          # renders riser + spacer + shoulder rev, runs BOTH gates
 ```
+
+`access_check.py`: driver reach, screw length vs bore, cable paths (2026-12-25).
 
 `check_fit.py` cases: riser↔trunk mesh (seat bands excluded) · stack envelope
 vs riser + trunk (known-zone logic) · shoulders both ends · **CROUCH leg
@@ -393,11 +402,11 @@ asserts.
 ## First-article checklist (before plate 4 batch)
 
 1. Skirt seats flat on both wall tops, no rock; tabs drop in without force.
-2. Riser↔flange screws: M3×10 reaches the inserts across the 0.15 gap; the
+2. Riser↔flange screws: ~~M3×10~~ M3×12 reaches the inserts across the 0.15 gap; the
    riser doesn't shift fore-aft once torqued.
 3. Heat-set purchase at Ø4.0 bores (deck bosses pressed from BELOW, wall
    bores from the outer faces).
-4. Jetson on 6.3 spacers: port plugs clear the slot edges; SMA nut clearance.
-5. Deck flatness under the mast base (L2 + mast lever arm) — if the deck
-   oil-cans, add the two fore-aft ribs deferred from this rev.
+4. ~~Jetson on 6.3 spacers: port plugs clear the slot edges; SMA nut clearance.~~
+   Case in the cradle: cables pass between the case and the −y rail (5 mm).
+5. ~~Deck flatness under the mast base~~ (mast retired).
 6. Stock-shell slab trim done/not-needed per finding 1.

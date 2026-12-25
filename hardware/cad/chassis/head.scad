@@ -22,7 +22,7 @@
 //     camera bottom clears the front horn-plate top flanges (z82.75 + heads).
 //
 // MOUNT (mirrors the retired riser wall-row, proven): a REAR BOSS (x121..133)
-//   sits against the bracket's front mount face (x121) + takes 4x M3x12 (rows
+//   sits against the bracket's front mount face (x121) + takes 4x M3x10 (rows
 //   z89/100, y+-10 — a tall couple vs the fwd-tipping moment) driven from BEHIND
 //   the bracket wall into heat-sets in the BOSS (access audit 2026-07-08).
 //   BREAKAWAY FUSE (#42): these 4 are NYLON M3 — a faceplant shears them at the
@@ -32,9 +32,11 @@
 //   hold trot/vibration (<<nylon M3 ~200N shear) yet shed on a hard fall.
 // STRUCTURE (trunk mm):
 //   REAR BOSS -> COLUMN -> CROWN (L2 seat z124..128; L2 on its 4x M3 on the
-//     Ø51 (±18) BCD, bolted from BELOW, ball-key). Cable bore x126.5, y+-5.5 drops the
-//     L2 pigtail through the boss bottom (z84) into the bracket cable slot ->
-//     deck window -> C-box -> trunk (RJ45 11.7x8 + DC plug; caliper).
+//     Ø51 (±18) BCD, bolted from BELOW, ball-key). Cable bore x126.5, y+-5.5 goes
+//     through the boss bottom (z84) into the bracket cable slot -> deck
+//     window -> C-box. D456 USB-C ONLY since 2026-12-25: the L2 pigtail was
+//     drawn here too, but the adapter covers the bore and the L2's cable
+//     leaves at its rear rim. It uses the L2 CABLE NOTCH in the rear shelf.
 //   FACE PILLAR (x128..138) hangs off the column front, BEHIND the camera
 //     back-corner (x136.4), and backs the tilted FACE PLATE that carries the
 //     D456 on its rear 2x M3 centerline (94.4 apart) + a +-3 z-slot. Right-
@@ -69,6 +71,8 @@ STYLE = true;    // FENNEC fox styling — GATE-CLEAN + FoV-CLEAN (head_fov_chec
                  // ring/down-cone, a snout enters the D456 ground view.)
                  // Set false for the bare functional head.
 EAR_T = 6;
+EAR_BOLTS = [[74.5, 4], [83.5, 17]];   // KEEP IN SYNC with head_ear.scad
+EAR_HS_DEPTH = 4.7;                    // short M3 insert (4.0 long) + M3x8 tip
 
 // ---- placement (forward_head_study.py) --------------------------------------
 CTR       = 126.5;                // L2 / column center x
@@ -133,6 +137,10 @@ module head() {
             // --- crown plate (L2-adapter seat) ---
             translate([CROWN_X0, -CROWN_HALF_Y, CROWN_Z0])
                 cube([CROWN_X1 - CROWN_X0, 2 * CROWN_HALF_Y, CROWN_T]);
+            // seat pads for the 2 rear adapter bolts: M3x8 through a 4.0 crown
+            // reached 4.0 into the adapter's 4.15 deep bore (2026-12-25)
+            for (sy = [-1, 1])
+                translate([114, sy * 9, CROWN_Z0 - 0.5]) cylinder(d = 7, h = 0.5 + EPS);
             // crown FRONT LIP: captures the L2-adapter front tongue — it slides
             // into the slot, under the z130.5 hook (no front bolt; the front
             // was unreachable). Above the D456 (z<124), below the L2 (z<133).
@@ -223,8 +231,8 @@ module head() {
         //     crown rear lip up into the adapter heat-sets; the adapter's front
         //     tongue slides under the crown front lip (added in the union). ---
         for (sy = [-1, 1])
-            translate([114, sy * 9, CROWN_Z0 - EPS])         // (was 110,±14 — moved to
-                cylinder(d = M3_CLEAR, h = CROWN_T + 2 * EPS);  // 114,±9 so the adapter insert
+            translate([114, sy * 9, CROWN_Z0 - 0.5 - EPS])   // (was 110,±14 — moved to
+                cylinder(d = M3_CLEAR, h = CROWN_T + 0.5 + 2 * EPS);  // 114,±9 so the adapter insert
                                                              // clears the L2 CSK at 108.5,±18
                                                              // — fastener audit 2026-07-08)
         // --- D456 2x centerline M3 (+-3 z-slot), through the tilted plate ---
@@ -281,10 +289,24 @@ module head() {
         // down) and raising the pad top would shift the ear mate, so the short
         // insert lifts the floor 0.80->2.8mm. Light antenna-ear mount, 3.8mm
         // engagement is ample. BOM: these 4 = M3x3.8 short (not full).
+        // 2026-12-25: moved off (77/83, ±10), which the yawed ear blade covers
+        // (see head_ear.scad), and 4.2 -> 4.7 deep: an M3x8 through the 4 mm
+        // foot reaches 4.0. Floor 2.3.
         if (STYLE)
-            for (sy = [-1, 1], ex = [77, 83])
-                translate([ex, sy * 10, CROWN_Z0 + 7 - 4.2])
-                    cylinder(d = 4.0, h = 4.2 + EPS);
+            for (sy = [-1, 1], b = EAR_BOLTS)
+                translate([b[0], sy * b[1], CROWN_Z0 + 7 - EAR_HS_DEPTH])
+                    cylinder(d = 4.0, h = EAR_HS_DEPTH + EPS);
+        // --- L2 CABLE NOTCH in the rear shelf (2026-12-25) ---
+        // The L2's cable leaves through the rear rim of its base at trunk
+        // (97, 12) (l2_ref.stl, the vendor STEP: a ~5 mm slot open downward),
+        // NOT under its centre. l2_adapter covers the crown slot completely, so
+        // the crown bore was never reachable from there. The cable drops
+        // straight down here instead, behind the neck bracket, through the open
+        // shoulder notch (x67.5..109, |y|<26) into the C-box.
+        // Open to the +y edge: the cable is laid in from the side, so no plug
+        // has to fit through. Mount the L2 with its cable slot to the REAR, +y.
+        translate([90, 8, CROWN_Z0 - EPS])
+            cube([14, CROWN_HALF_Y - 8 + EPS, 3.5 + 2 * EPS]);
         // (#46 TPU fox-mask snout-anchor bores REMOVED 2026-07-10: the fox
         //  mask was banked, so these were dead — and their z86 Ø4 bore
         //  overlapped the z89 HM breakaway-insert bore, breaking that insert's
