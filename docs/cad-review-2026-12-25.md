@@ -1,0 +1,62 @@
+# CAD review by mating every part, 2026-12-25
+
+All shipped STLs at `0919a29` were placed at their mates (77 instances, `hardware/cad/mate_audit.py`), and each bolted joint was measured. All existing CAD gates pass at this commit. **Nothing was checked on real parts.** No geometry was changed.
+
+Labels: **2x** = measured with two separate scripts. **1x** = one reviewer measured it, not repeated.
+
+## Blockers: does not go together or does not move
+
+| # | Problem | Measured | Smallest fix | Why the gate is green |
+|---|---|---|---|---|
+| 1 | **Thigh hits the shoulder rear wall** when it folds toward the trunk (2x) | Contact between 2 and 4 deg at haa 0 and at all inboard roll. The range table allows about 57 deg, and the trot asks for 59.4 | Trim the wall ends below the deck from \|x\| 59.4 to 54: 50 deg at haa 0, but still 30 / 16 / 2 deg at 5 / 10 / 15 deg inboard. Then add the shoulder to `hfe_envelope.py` and regenerate the table | Shoulder sweep rolls haa at hfe 0 only. The range sweep has no shoulder |
+| 2 | **Shoulder feet run into the trunk end ribs**, 4 of 4 (2x) | Rib \|x\| 60 to 63.5, z 0 to 15.5. About 100 mm3 overlap per foot | Cut 4 windows in the trunk ribs, with room for the nut | `check_fit.py` case 3b drops this box as "feet seats" |
+| 3 | **The 8 shoulder-to-trunk screws have no way in** (2x) | Trunk bore is blind at x 48.8 (front) and -50.0 (rear). The shoulder bore is blind from the other side | Lower pair: through hole and M3x16 into the stock nut slot. Upper pair: the web is in the way, needs a design decision | Case 13 looks at x 57.5 to 63 only |
+| 4 | **The 4 riser hold-down screws are blocked by the gusset** (2x) | Gusset is solid on the screw axis, x 68.5 to 90.4 | Move `GUSSET_X` from 40 to about 47 | No driver access check |
+| 5 | **Hip roll servo does not drop in past the thigh screw heads** (2x) | 0.45 mm of room for a 1.65 mm button head. Two heads overlap by 30 mm3 each | Counterbore and an ultra low head. Check the strength of the thin arm | Heads are never tested against the servo |
+| 6 | **Coax rubs on the shoulder plate** (2x) | 0.00 mm gap. Bolts pull it 0.4 mm into overlap | Cut the coax front rim back about 1.35 mm | Touching faces are not "inside" |
+| 7 | **Ear bolts are under the ear blade**, 4 of 4 (2x) | Solid from z 135.15 to 141.7 / 148.7 above the holes. M3x10 is also 1.8 mm too long | Move the holes clear of the blade, use M3x8 | Case 15 stops at the foot top |
+| 8 | **L2 cable has no path** (2x) | `l2_adapter` covers the whole opening in the crown | Notch the adapter, extend the slot in the neck bracket | Checks clash, not passage |
+| 9 | **Jetson side cables have no path** (2x) | Slot is y -49 to -40, case side is at y -46.95: about 2 mm open | Move the slot outboard, change the skirt | Same |
+
+## Should fix
+
+| Problem | Detail | Fix |
+|---|---|---|
+| Servo case screws are too short (1x, gap 2x) | About 4.2 mm air between floor and screw boss in `servo.stl` is not in the length. M2x9 gets 3 to 4 mm of thread, not 6.9 | **Measure the real servo first** (bay face to pilot mouth). Then about M2x12 near, M2x16 far |
+| Knee bumper sits 1.5 mm inside the tibia (2x) | Base top was raised into the arm zone across the full width | Raise only outside \|y\| 16.05. Pare the 5 printed ones |
+| Screws bottom before they clamp (1x) | Head to neck M3x12, control pod M2x8 | M3x10, M2x6 |
+| Cradle screw heads hit the skirt (1x) | 0.45 mm, rear pair also the end wall | Relief pockets |
+| E-stop pod column is not braced (1x) | Gussets miss it by 3 mm. About 33 MPa at 100 N, calculated | Join them before the first print |
+| Clamp bars do not touch the Jetson case (1x) | 1.2 to 2.8 mm gap over most of it | Measure the case, add a TPU pad |
+| 4 of 5 cable clip places do not fit the clip (1x) | Coax has no hole pair, grooves came after the clip | New places, or bare ties |
+| 3D viewer shows the rear legs wrong (2x) | `gen_viewer.py` moves them, it must yaw them. Hip axis drawn at x -152.8, correct is -129.6 | Same fix as `preview_assembly.py` |
+
+## Not finished
+
+- Buck cards (#366), fuse block (#369), voltmeter (#370): no mount in the CAD.
+- D456 screws: no length, and the thread is not confirmed. The holes in `d456_ref.stl` are 4.2 mm.
+- Trunk floor: 4 mezzanine holes still need a drill.
+- `oled_tray`, straps, grommets, cable clips and SW1 are missing from the preview or the viewer.
+- No fastener rows for shoulder to trunk, OLED tray, D456 and mezzanine.
+
+## Wrong documents (1x)
+
+- **`BOM.md:173` still orders M2x22 / M2x25 screws.** `docs/fastener-schedule.md` says that these wreck servos.
+- `BOM.md:179-181`: retired mast screws and drill notes. `fastener-schedule.md:25,28,32-33,155`: ear length, battery pattern, deleted OLED bracket.
+- `chassis/README.md`: battery pattern, head print side, neck bracket bolts, service steps.
+- 8 insert pads for the old D456 mount are still in the two shoulders and in the insert count.
+
+## Checks with the printed parts
+
+A shoulder, a trunk and two shoulder plates are recorded as printed.
+
+1. Offer the shoulder to the trunk. Do the feet stop at the ribs? (2)
+2. Try a screw in the trunk end holes from inside. (3)
+3. Look along the riser holes. Is there room for a driver? (4)
+4. Measure the servo: bay face to screw pilot. (screw length)
+
+Hold the prints of `shoulder`, `shoulder_sw1`, `coax`, `head_ear`, `l2_adapter` and `control_pod` until these are settled.
+
+## Not checked
+
+Strength of the fixes, real cable and plug sizes, sliced output, L meshes against the L poses (mirrored R parts were used, volumes match). `trunk.stl` is not watertight; clashes there were also confirmed with ray casts.
