@@ -33,6 +33,9 @@ def solid(path):
 HULL=[]
 MY=np.diag([1.,-1,1,1]); HFA,HLAT,HZ=141.2,39.05,38.05
 def place(haa=0,hfe=40,kfe=80,rear='yaw'):
+    """hfe + = thigh toward the BACK of the robot, kfe + = knee bends backward, all four legs
+    (as built: KNEE_FORWARD all False). Front thighs therefore fold toward the trunk, rear
+    thighs away from it. In the CAD leg frame that is (hfe, kfe) in front, (-hfe, -kfe) behind."""
     P=[]
     add=lambda n,f,M=np.eye(4):P.append((n,str(f),M))
     for n in 'trunk riser_bay battery_pocket floor_plate head head_ear head_ear_L neck_bracket control_pod jetson_case_mount l2_adapter oled_tray case_slot_grommet jetson_clamp_bar'.split(): add(n,CH+n+'.stl')
@@ -50,10 +53,11 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
         add('plate_R_'+e,LG+'shoulder_plate.stl',S);add('plate_L_'+e,LG+'shoulder_plate_L.stl',S)
         add('lead_grommet_'+e,CH+'lead_notch_grommet.stl',S)
     Mf=T([33.8,11.6,-9.5])@R(180,[0,0,1])@R(90,[0,1,0])
-    H=R(hfe,[1,0,0],[33.8,11.6,-9.5])@Mf; K=H@T([106.9,0,0])@R(kfe,[0,0,1])
     sv=T([-12.5,0,0]); flip=R(180,[0,0,1])
     cp=R(-90,[0,1,0])@R(90,[1,0,0])
-    leg=[('coax',LG+'coax_R.stl',np.eye(4)),('hfe_block',LG+'coax_hfe_block.stl',np.eye(4)),
+    def leg(s):
+     H=R(s*hfe,[1,0,0],[33.8,11.6,-9.5])@Mf; K=H@T([106.9,0,0])@R(s*kfe,[0,0,1])
+     return [('coax',LG+'coax_R.stl',np.eye(4)),('hfe_block',LG+'coax_hfe_block.stl',np.eye(4)),
      ('servo_haa',asset('servo.stl'),cp@sv),
      ('femur',LG+'femur_R.stl',H),('servo_hfe',asset('servo.stl'),H@flip@sv),
      ('knee_arm',LG+'knee_arm.stl',H@T([59,0,17.75])),
@@ -70,7 +74,7 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
     if rear=='yaw': W['R+y']=yaw@MY@base; W['R-y']=yaw@base
     else: W['R+y']=yaw@base; W['R-y']=yaw@MY@base
     for c,B in W.items():
-        for n,f,M in leg: add(f'{c}:{n}',f,B@roll@M)
+        for n,f,M in leg(-1 if c[0]=='R' and rear=='yaw' else 1): add(f'{c}:{n}',f,B@roll@M)
     return P
 def put(P):
     out=[]
@@ -90,12 +94,12 @@ def pairs(S,minvol=0.5,gap=None):
 if __name__=='__main__':
     S=put(place()); print(len(S),'parts placed')
     for x in pairs(S)[0]: print('%8.1f mm3  %s | %s  %s'%x)
-    sh=[s for n,s,_ in put([p for p in place() if p[0]=='shoulder_F'])][0]
-    print('largest fold toward the trunk before the leg meets the shoulder:')
+    fixed=[s for n,s,_ in put([p for p in place() if p[0] in('shoulder_F','plate_R_F','plate_L_F','trunk')])]
+    print('largest fold toward the trunk before a front leg meets the shoulder or trunk:')
     for haa in(-40,-20,0,10,15):      # + = inboard here
         last=None
         for hfe in range(0,62,2):
             L=[p for p in place(haa,hfe,80) if p[0][:4]=='F+y:' and p[0][4:] in('femur','servo_hfe','knee_arm','tibia')]
-            if any((sh^s).volume()>.2 for _,s,_ in put(L)): break
+            if any((o^s).volume()>.2 for _,s,_ in put(L) for o in fixed): break
             last=hfe
         print('  haa',haa,'fold',last)
