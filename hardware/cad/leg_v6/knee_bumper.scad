@@ -79,11 +79,16 @@ module knee_bumper() {
         // wrap-under base (below the blade bottom) — FRONT only (x24..40),
         // clear of the fold-collision zone; provides the bottom grip hook.
         // Top raised +1.5 INTO the arm zone so it fuses to both arms (one body).
-        hull() {
-            translate([XB0 + CH, -(hy + WALL), BZ0 - BASE])
-                cube([X1 - XB0 - 2 * CH, 2 * (hy + WALL), EPS]);
-            translate([XB0, -(hy + WALL - CH), BZ0 + 1.5])
-                cube([X1 - XB0, 2 * (hy + WALL - CH), EPS]);
+        // 2026-12-25: only UNDER the arms. Between them that +1.5 stood inside the
+        // tibia (529 mm3), so the bumper could not seat; cut back to the blade bottom.
+        difference() {
+            hull() {
+                translate([XB0 + CH, -(hy + WALL), BZ0 - BASE])
+                    cube([X1 - XB0 - 2 * CH, 2 * (hy + WALL), EPS]);
+                translate([XB0, -(hy + WALL - CH), BZ0 + 1.5])
+                    cube([X1 - XB0, 2 * (hy + WALL - CH), EPS]);
+            }
+            translate([XB0 - 1, -fit_hy, BZ0]) cube([X1 - XB0 + 2, 2 * fit_hy, 5]);
         }
         // two side arms on the ±Y faces (full strike span x15..40) — squeezed
         // fit_hy inward of the nominal block face (SQUEEZE interference),

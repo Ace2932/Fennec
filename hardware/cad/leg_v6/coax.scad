@@ -450,6 +450,11 @@ module coax_v6() {
             for (sx = [-1, 1])
                 translate([min(sx*12.6, sx*15.6), PAD_Y0, -36])
                     cube([3, BLK_Y0 - PAD_Y0 + EPS, 10]);
+            // the block face stays at the horn plane here: the zip bore needs the
+            // full BLK_X width around it, or the tie slips out sideways
+            for (sx = [-1, 1])
+                translate([min(sx*12.6, sx*BLK_X), -HORN_Z1, -36])
+                    cube([BLK_X - 12.6, BLK_Y0 + HORN_Z1 + EPS, 10]);
         }
 
         // ---- HAA pocket: spline = Y axis, horn -Y, bulk down ----
