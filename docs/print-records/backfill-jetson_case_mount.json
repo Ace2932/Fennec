@@ -6,7 +6,7 @@
   "material": "PETG-CF (print-batch.md:234)",
   "settings": "unknown \u2014 backfilled",
   "source": "~/claude-memory/nova-proj/reference-printing-setup.md 2026-08-07/08 bench session 'Also printed: ... jetson_case_mount'",
-  "status": "current",
+  "status": "behind",
   "downloads_exports": [
     {
       "file": "jetson_case_mount.stl",
@@ -16,5 +16,5 @@
       "matches_head": true
     }
   ],
-  "notes": "Export hash equals current HEAD blob hash \u2014 bench part is current."
+  "notes": "Export hash equals current HEAD blob hash \u2014 bench part is current. 2026-12-25: BEHIND HEAD now. The STL gained clear deck-tie bores; the printed copy has a 0.9 mm sliver inside both +y base insert bores ((47.3,50.35) and (-59,50.35)). Usable if the inserts are pressed hot and seat straight."
 }
