@@ -21,7 +21,7 @@
 // load-analysis.md §6 measures every shell-side stress under 1 MPa, so there
 // is no case for chasing 100% infill here. Material is PA6-CF because this is
 // a deep-walled box (warp behaves) whose real demand is bolt bearing and
-// creep resistance at the flange feet and the battery sandwich.
+// creep resistance at the shoulder screws and the battery sandwich.
 //
 // Assembly note from the same upstream page: BLUE threadlock, never red —
 // red is permanent and every joint on this part is meant to come apart.
@@ -73,51 +73,47 @@ BATT_BORE_Z0  = -2;      // starts below the floor bottom (z0)
 BATT_BORE_H   = 8;        // ends well above the floor top (z3.9) -- clean cut
 
 // -----------------------------------------------------------------------
-// SET 2 — shoulder flange-foot CSK, 4x M3x14 through the floor corners.
-// Source: leg_v6/shoulder.scad FOOT_BOLT_X=42, FOOT_BOLT_Y=-81.7
-// (shoulder-local), placed at both ends via the front/rear S2T transforms
-// (preview_assembly.py / check_fit.py: front S2T=[[0,1,0,141.2],[1,0,0,0],
-// [0,0,1,38.05]], rear end=-1 sign-flip) -> trunk (x=+/-59.5, y=+/-42),
-// matching shoulder.scad's own comment "-> trunk (59.5, +/-42)".
-// "M3x14 CSK from BELOW the floor ... head flush, belly pack clears,
-// nyloc + washer on top of the pad" -- the nyloc lives on the shoulder's
-// foot pad ABOVE the floor (reached through the open trunk end aperture),
-// NOT on the trunk. Trunk needs a Ø3.4 clearance bore with a 90-deg
-// countersink on the UNDERSIDE (z0, the belly-facing face) so the CSK
-// head seats flush there. Probed 2026-07-10 (probe_trunk.py): floor solid
-// z 0.00..3.83/3.90 at all 4 XY (a second, unrelated solid band appears
-// z~29.6..38.3 -- the corner wedge/plateau structure well above the foot
-// joint's own z4..8 pad -- not part of this bore's path).
+// SET 2 — shoulder LOWER trunk screws, 4x M3 through the end ribs (2026-12-25).
+// Source: leg_v6/shoulder.scad TRUNK_SCREWS[1] = [42.5, -27.05], via S2T ->
+// trunk (y +/-42.5, z 11), axis along x. The rib is solid |x| 60.0..63.5 there.
+// M3x12 from the shoulder side, plain nut (or nyloc) behind the rib, reached
+// from inside the open trunk before the riser goes on.
+// An already printed trunk: drill these 4 at O3.4 through the shoulder flange.
+//
+// ~~SET 2 was the shoulder flange-FOOT CSK, 4x M3x14 through the floor at
+// (+/-59.5, +/-42)~~: removed with the feet. The feet overlapped these same ribs
+// by ~100 mm3 each (docs/cad-review-2026-12-25.md). Holes already printed in a
+// trunk are harmless.
 // -----------------------------------------------------------------------
-FOOT_XY       = [[59.5, 42], [59.5, -42], [-59.5, 42], [-59.5, -42]];
-FOOT_CLEAR_D  = 3.4;
-// 6.4 -> 6.0 (#301/#321). At 6.4 the csk mouth is r=3.20 and the stock shell
-// leaves only 3.30 outboard at (-59.5,+42) -- 0.10mm of wall, and 0.20mm at
-// (-59.5,-42). check_hole_breakout.py reported those two plus (59.5,+42) as
-// 6%/9%/3% open. 6.0 puts the mouth at r=3.00, worst wall 0.10 -> 0.30mm.
-//
-// Still a valid M3 CSK seat: DIN 965 head is 5.5-6.0 nominal, so 6.0 seats the
-// head on its full cone -- this trims the mouth, not the bearing surface.
-//
-// MEASURED, not inferred, and the measurement corrected #301's diagnosis:
-// radial ray-cast on the STOCK mesh (1440 dirs) at z = 0.05/0.20/0.50/1.00/
-// 1.60/2.00 returns the SAME distance at every height, so the limit is a
-// constant-section internal cavity (wall at y=+/-45.3, part runs to +/-55),
-// NOT the bottom outer chamfer #301 blamed -- a chamfer would open up with z.
-// Because the section is constant, the 0.20mm gained applies down the whole
-// cone rather than only at the mouth. #301 also had the worst corner wrong:
-// it listed (-59.5,+42) as the THICKEST at 4.00; it is the THINNEST at 3.30.
-//
-// Probe the DERIVED trunk.stl radially and you measure the csk cone itself
-// (3.14 at z0.05, 2.44 at z0.75, 1.75 at z1.45 -- that is the cone profile).
-// The stock mesh is the one that answers this; it has no foot bore, so a ray
-// from the bolt axis starts inside solid.
-FOOT_CSK_D    = 6.0;                             // M3 CSK head seat dia
-FOOT_CSK_H    = (FOOT_CSK_D - FOOT_CLEAR_D) / 2;  // 1.3mm at 90 deg
-FOOT_BORE_H   = 8;                                // through + margin above
+RIB_Y = 42.5;
+RIB_Z = 11;
+RIB_D = 3.4;
+NUT_Y0 = 48.4;   // inner end of the upper nut slots, SET 3
+
+// -----------------------------------------------------------------------
+// SET 4 — end-corner cut, 4x: the knee arm sweeps the shell's bottom outer
+// corner from ~53 deg of fold toward the trunk; the trot asks 55.2.
+// Swept volume at fold <= 58, haa 10 deg inboard..40 outboard, + 1.5 mm. Same
+// corner as shoulder.scad FLANGE_CORNER. [y, top z] at the end face |x| 63.5,
+// running out to z 0 at |x| CORNER_X0. An already printed trunk: file or saw it.
+// -----------------------------------------------------------------------
+CORNER_X0  = 51;
+CORNER_TOP = [[43.5, 6.2], [49, 7], [55.1, 9.2]];
+module corner_cut() {
+    hull() {
+        for (q = CORNER_TOP) translate([63.5, q[0], -1]) cube([0.2, 0.01, q[1] + 1]);
+        translate([CORNER_X0, CORNER_TOP[0][0], -1])
+            cube([0.01, CORNER_TOP[2][0] - CORNER_TOP[0][0] + 0.01, 1]);
+    }
+}
 
 // -----------------------------------------------------------------------
 // SET 3 — shoulder-flange end-wall clearance -- ALREADY STOCK, NOT CUT HERE.
+// UPDATE 2026-12-25: only the z 24 pair is used now, from the shoulder side into
+// a plain M3 nut in the stock side slot (|x| 57..60, 5.8 tall, open outboard).
+// That slot stops at |y| 49.5, 2.25 from the bore; a nut corner needs 3.2, so the
+// nut sat 0.9 off the screw. NUT_Y0 cuts it deeper. An already printed trunk:
+// needle-file those 4 slots 1 mm deeper.
 // Source: leg_v6/shoulder.scad TRUNK_HOLE_X=51.75, TRUNK_HOLE_Z=[-33.05,
 // -14.05] (shoulder-local, heat-set side) -> trunk (x=+/-63.5ish end face,
 // y=+/-51.75, z=5.0/24.0), transformed the same way as SET 2 above.
@@ -144,14 +140,19 @@ module trunk() {
             translate([bx, sy * BATT_BOSS_Y, BATT_BORE_Z0])
                 cylinder(d = BATT_CLEAR_D, h = BATT_BORE_H);
 
-        // SET 2 — shoulder foot CSK, 4x (CSK opens at the underside z0)
-        for (xy = FOOT_XY) {
-            translate([xy[0], xy[1], -EPS])
-                cylinder(d1 = FOOT_CSK_D, d2 = FOOT_CLEAR_D,
-                         h = FOOT_CSK_H + EPS);
-            translate([xy[0], xy[1], FOOT_CSK_H])
-                cylinder(d = FOOT_CLEAR_D, h = FOOT_BORE_H);
-        }
+        // SET 2 — shoulder lower screws through the end ribs
+        for (sx = [1, -1], sy = [1, -1])
+            translate([sx * 61.75 - 1.85, sy * RIB_Y, RIB_Z]) rotate([0, 90, 0])
+                cylinder(d = RIB_D, h = 3.7);
+
+        // SET 3 — upper screws: stock nut slot, 1 mm deeper
+        for (sx = [1, -1], sy = [1, -1])
+            translate([sx * 58.5, sy * (NUT_Y0 + 52) / 2, 24])
+                cube([3, 52 - NUT_Y0, 5.8], center = true);
+
+        // SET 4 — end corners
+        for (mx = [0, 1], my = [0, 1])
+            mirror([mx, 0, 0]) mirror([0, my, 0]) corner_cut();
     }
 }
 
