@@ -351,13 +351,16 @@ def build_robot():
             F = M @ np.diag([-1. if mir else 1., 1, 1, 1])
             heads(f'roll, servo side, {side}', 'plate', F, {'B': 6}, on, 'B')
             heads(f'plate to deck, {side}', 'plate', F, {'C': 6}, on, 'C')
-    print('BODY 7. Fuse block, 5 V supply, buzzer on the rear wall; SW1; then the rear deck')
+    print('BODY 7. Fuse block, 5 V supply on the rear wall; buzzer above the battery leads; SW1; then the rear deck')
     fuse = [pt(pm.FUSE, (a * 17, y, 2.8)) for a in (1, -1) for y in (-17.5, 20.5)]
     insert('rear shoulder, fuse bracket', PL['shoulder_R'], [(-113.1, q[1], q[2]) for q in fuse], (1, 0, 0))
     add('fuse bracket', ['fuse_bracket'], [(-80, 0, 0)])
     screw('fuse bracket', fuse, (1, 0, 0), 'C3', 8, on)
     step('fuse block, its nut already in the slot', pick('fuse_block'), on, [(-80, 0, 0)], soft=True)
     on.update(pick('fuse_block', 'fuse_screw'))
+    # 16 to 41 high, |y| < 20: the leg cables come through at y +-32, z 12, and are not in the model
+    step('buzzer onto the front flange, up behind the battery pocket, then forward', pick('buzzer'), on, [(-13, 0, 0), (-13, 0, -120)])
+    on.update(pick('buzzer'))
     sw1 = m3.Manifold.cube([37, 21.08, 36.83], True).translate([141.2 - 28.1 - 18.5, 1, 43])      # shoulder.scad SW1_*
     step('SW1 switch from the front', {'SW1': sw1}, on, [(80, 0, 0)], soft=True)
     on['SW1'] = sw1

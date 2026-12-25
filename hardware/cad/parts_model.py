@@ -88,7 +88,7 @@ def ribbon():
     return add(box(-.5, 15.5, -43, -28, 41, 42), box(-3.5, 12, -43, -42, 41, 60), box(-11.5, 4.5, -43, -28, 59, 60))
 
 
-# ---- fuse block, 5 V supply, buzzer: the rear shoulder's back wall ------------------------------
+# ---- fuse block, 5 V supply: the rear shoulder's back wall. Buzzer: its front flange ------------------------------
 FUSE = np.array([[0, 0, -1, -113.1], [-1, 0, 0, 0], [0, 1, 0, 41.5], [0, 0, 0, 1.]])     # fuse_bracket.scad
 
 
@@ -171,9 +171,8 @@ TRUNK = {
     'ubec_5V': ('elec', 'sheet: SoloGood listing, 43 x 21 x 8', lambda: box(-107.6, -99.6, 2.5, 45.5, 18.5, 39.5)),
     'ubec_pad': ('soft', '1.5 mm foam tape', lambda: box(-109.1, -107.6, 21, 36, 20, 28)),
     'tie_ubec': ('soft', 'zip tie', lambda: wall_tie(24, -99.5)),
-    'buzzer': ('elec', 'sheet: 1-8S buzzer listings, 40 x 25 x 11 (some say 46 x 33 x 18)', lambda: box(-107.6, -96.6, -44, -4, 16.5, 41.5)),
-    'buzzer_pad': ('soft', '1.5 mm foam tape', lambda: box(-109.1, -107.6, -36, -21, 20, 28)),
-    'tie_buzzer': ('soft', 'zip tie', lambda: wall_tie(-24, -96.5)),
+    'buzzer': ('elec', 'sheet: 1-8S buzzer listings, 40 x 25 x 11 (some say 46 x 33 x 18)', lambda: box(-80, -69, -20, 20, 16, 41)),
+    'buzzer_pad': ('soft', '1.5 mm foam tape', lambda: box(-69, -67.5, -15, 15, 19, 38)),
     'battery_strap': ('soft', 'NOT BOUGHT: hook and loop, cut to 9 x 1.2; slots are 16 wide', belly_strap),
     'estop_cap': ('elec', 'sheet: Mxuteuk listing, cap O40, 77 long',
                   lambda: add(cyl(21.8, 90, 98, -87), cyl(30, 95, 98, -87), cyl(40, 98, 119, -87))),

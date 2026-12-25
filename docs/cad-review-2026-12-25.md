@@ -126,8 +126,9 @@ listings, not from the parts in hand:**
 | Balance buzzer, 1-8S | 40 x 25 x 11. Some listings of the same 5-pack say 46 x 33 x 18 | listings |
 | Light pixels, ALITOVE 100 pc | O10 x 3, loose boards, not a strip | listings, thickness from another seller |
 
-What that changed: the voltmeter has a seat, flat behind the screen (`oled_tray.scad`, 15.5 mm longer). The buzzer's
-tie slots are 1 mm lower, clear of the E-stop's block. The fuse block's zip tie is 2 mm lower, clear of the stud.
+What that changed: the voltmeter has a seat, flat behind the screen (`oled_tray.scad`, 15.5 mm longer). ~~The buzzer's
+tie slots are 1 mm lower, clear of the E-stop's block.~~ The buzzer is now by the battery's balance plug: foam tape on
+the inside of the rear shoulder's front flange, right above the lead notch. A 46 x 33 x 18 one does not fit there. The fuse block's zip tie is 2 mm lower, clear of the stud.
 **Still no size, because nothing is bought:** antennas, right-angle Jetson plugs, battery strap. The model holds
 room for them. **Not in the model:** loose wires.
 

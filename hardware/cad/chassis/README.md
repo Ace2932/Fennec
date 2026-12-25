@@ -403,7 +403,7 @@ axis against `trunk.stl` and asserts it's open, not solid) · static fixture
 asserts.
 
 > **Done 2026-12-25: `fuse_bracket.scad`** (plain PETG) on the rear shoulder's back wall. The 5 V supply
-> and the buzzer are tied to the inside of the same wall. Older text: the MRBF-30 / Blue Sea
+> is tied to the inside of the same wall; the buzzer is on foam tape above the battery-lead notch. Older text: the MRBF-30 / Blue Sea
 > 5191 fuse block still has no captive CAD home (61.6×20×46.5, no clean spot —
 > see the floor_plate row). Bracket/zip-tie it to the rear-shoulder exterior or
 > trunk rear at assembly, near the battery-lead entry.

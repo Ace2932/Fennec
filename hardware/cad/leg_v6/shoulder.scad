@@ -340,11 +340,12 @@ module sw1_coupon() {
 //: something it should have failed.
 // ---- fuse block + 5 V supply + buzzer, REAR shoulder only (2026-12-25, #369) --
 // 4x M3x3.8 inserts through the back wall for chassis/fuse_bracket.scad, pressed from
-// behind. Outboard of them 2 pairs of zip-tie slots: the 5 V supply (UBEC) and the
-// balance buzzer strap to the wall's inner face. The slots end 1 mm before the wheel
+// behind. Outboard of them 2 pairs of zip-tie slots: the 5 V supply (UBEC)
+// straps to the wall's inner face on +y. The -y pair is spare: the balance buzzer was
+// there for a few hours, it is on foam tape above the battery leads now. The slots end 1 mm before the wheel
 // bosses, and the wall's centre carries no hip load (see the SW1 notes above).
 FUSE_XZ   = [[17, -14.05], [17, 23.95]];     // == fuse_bracket.scad SCREW
-STRAP_X   = 24;  STRAP_Z = [-22.15, 4.05];   // buzzer 25 tall, below the E-stop's block (trunk z 42 up)
+STRAP_X   = 24;  STRAP_Z = [-22.15, 4.05];   // 25 between ties, below the E-stop's block (trunk z 42 up)
 STRAP_W   = 4.2; STRAP_H = 2.2;
 
 module shoulder_v6(sw1 = false, fuse = false) {
