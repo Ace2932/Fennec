@@ -48,25 +48,39 @@ def heads(host,pull=0.,mirror=False):
     return [o.mirror([1,0,0]) for o in out] if mirror else out
 # cable clip corner in its host's frame; the clip's tie holes land on the zip pair 9 further in x
 CLIPS={'femur':(75,0,-26.6),'tibia':(49,0,-22.2)}
+def hip_ties():
+    """coax frame, 2.5 x 1.2 mm ties: the hip clip's two (hole, tunnel, under the clip with the
+    tie's head there, up the outside wall) and the connector bay's one (through both holes, back around the +y face)"""
+    box=lambda a,b: m3.Manifold.cube([b[i]-a[i] for i in range(3)]).translate(a)
+    half=[box(a,b) for a,b in (([8.2,15.75,-36.6],[16,18.25,-35.4]),([8.2,15.75,-42.4],[9.4,18.25,-35.4]),
+        ([8.2,15.75,-42.4],[16,18.25,-41.2]),([14.8,15.75,-42.4],[16,18.25,-35.4]),([9.6,14.4,-46.2],[14.6,19.6,-42.4]),
+        ([14.3,18.4,-28.25],[15.5,23.5,-25.75]),([0,22.3,-28.25],[15.5,23.5,-25.75]))]
+    return m3.Manifold.batch_boolean(half+[x.mirror([1,0,0]) for x in half],m3.OpType.Add)
 @functools.lru_cache(None)
 def solid(path):
+    if path=='heads:hip_ties': return hip_ties()
     if path.startswith('heads:'):
         return m3.Manifold.batch_boolean(heads(path[6:].rstrip('-'),mirror=path[-1]=='-'),m3.OpType.Add)
     if ALT and (ALT/pathlib.Path(path).name).exists():
         path=str(ALT/pathlib.Path(path).name); print('   (using %s)'%path)
     m=trimesh.load(path); m.merge_vertices(digits_vertex=5)
     def mk(mm):
-        me=m3.Mesh(np.asarray(mm.vertices,np.float32),np.asarray(mm.faces,np.uint32)); me.merge(); return m3.Manifold(me)
+        me=m3.Mesh(np.asarray(mm.vertices,np.float32),np.asarray(mm.faces,np.uint32)); me.merge()
+        try: x=m3.Manifold(me)
+        except Exception as e:                          # manifold3d 4 raises, 3 returns a status
+            if type(e).__name__!='ManifoldError': raise
+            return None
+        return None if x.is_empty() or x.status()!=m3.Error.NoError else x
     s=mk(m)
-    if s.is_empty() or s.status()!=m3.Error.NoError:
+    if s is None:
         out=[]
         for b in m.split(only_watertight=False):
             trimesh.repair.fill_holes(b); trimesh.repair.fix_normals(b)
             x=mk(b)
-            if x.status()!=m3.Error.NoError or x.is_empty():
+            if x is None:
                 x=m3.Manifold.hull_points(np.asarray(b.vertices,np.float32)) if len(b.vertices)>=4 else None
                 if x is not None: HULL.append((path,len(b.faces)))
-            if x is not None and not x.is_empty(): out.append(x if x.volume()>0 else x)
+            if x is not None and not x.is_empty(): out.append(x)
         s=m3.Manifold.batch_boolean(out,m3.OpType.Add)
     return s
 HULL=[]
@@ -102,10 +116,11 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
      ('femur',LG+'femur_R.stl',H),('servo_hfe',asset('servo.stl'),H@flip@sv),
      ('knee_arm',LG+'knee_arm.stl',H@T([59,0,17.75])),
      ('tibia',LG+'tibia_R.stl',K),('servo_kfe',asset('servo.stl'),K@flip@sv),
-     ('screws_coax','heads:coax',np.eye(4)),('screws_hfe_block','heads:hfe_block',np.eye(4)),
+     ('screws_coax','heads:coax',np.eye(4)),('ties_coax','heads:hip_ties',np.eye(4)),('screws_hfe_block','heads:hfe_block',np.eye(4)),
      ('screws_femur','heads:femur',H),('screws_knee_arm','heads:knee_arm',H@T([59,0,17.75])),
      ('clip_femur',LG+'cable_clip.stl',H@T(CLIPS['femur'])@R(180,[1,0,0])),
      ('clip_tibia',LG+'cable_clip.stl',K@T(CLIPS['tibia'])@R(180,[1,0,0])),
+     ('hip_clip',LG+'hip_clip.stl',T([0,0,-38.4])@R(180,[0,1,0])),
      ('strap_tib',LG+'strap.stl',K@T([31,0,17.9])),
      ('strap_coax',LG+'strap.stl',T([0,-18.55,-31])@R(90,[1,0,0])@R(90,[0,0,1])),
      ('knee_bumper',LG+'knee_bumper.stl',K),
@@ -142,7 +157,6 @@ KNOWN=[
  (r'.*:knee_arm',r'.*:servo_kfe',135,'same disc'),
  (r'.*:coax',r'.*:servo_hfe',135,'same disc; it is lobed, so 118 to 129 with the angle'),
  (r'shoulder_.',r'lead_grommet_.',56,'TPU grommet clipped on the notch'),
- (r'trunk',r'power_board',175,'rear corner slabs: board corners are trimmed by hand, chassis/check_fit.py'),
  (r'trunk',r'floor_plate',1.5,'plate edge on the floor fillet'),
 ]
 def judge(hits,used):
@@ -194,6 +208,11 @@ def seats():
         area=(at(solid(LG+'cable_clip.stl'),.3)^H).volume()/.3; stuck=sum((at(t)^H).volume() for t in ties)
         print('cable clip on %s x%d: %.0f mm2 of 288 on the part, tie holes %s'%(host,q[0]+9,area,'open' if stuck<.2 else 'BLOCKED'))
         if area<60 or stuck>.2: bad.append('cable clip on %s does not sit or its tie does not pass'%host)
+    # hip clip: on the coax bottom face, and its slot over the tunnel exit (cable room 18 x 5 down the middle)
+    M=T([0,0,-38.4])@R(180,[0,1,0]); H=solid(LG+'coax_R.stl'); c=solid(LG+'hip_clip.stl').transform(M[:3])
+    area=(c.translate([0,0,.3])^H).volume()/.3; way=m3.Manifold.cube([18,5,10]).translate([-9,14.4,-46]); stuck=(way^(H+c)).volume()
+    print('hip clip: %.0f mm2 on the coax, cable way %s'%(area,'open' if stuck<.2 else 'BLOCKED %.1f'%stuck))
+    if area<200 or stuck>.2: bad.append('hip clip does not sit or covers the tunnel exit')
     return bad
 def check():
     S=put(place()); used=set(); hits,_=pairs(S)

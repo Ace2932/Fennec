@@ -79,7 +79,7 @@ MESHES = {
     "splate_R": f"{CAD}/leg_v6/shoulder_plate.stl",
     "splate_L": f"{CAD}/leg_v6/shoulder_plate_L.stl",
     "shoe": f"{ORIG}/SM3_Foot.stl",
-    "trunk": f"{ORIG}/SM3_Frame_ChassisTrunk.stl",
+    "trunk": f"{CH}/trunk.stl",   # the printed one, not the stock mesh
     "riser": f"{CH}/riser_bay.stl",
     "battery": f"{CH}/battery_pocket.stl",
     "floor": f"{CH}/floor_plate.stl",
@@ -243,6 +243,7 @@ VIEWER_EXCLUDED = {
     # genuinely not placed yet
     "strap": "TODO: 2 per leg (coax + tibia tails), needs its own frame placement",
     "cable_clip": "TPU accessory, no fixed pose in the assembly",
+    "hip_clip": "TPU accessory on the coax cable exit; placed and gated by mate_audit.py",
     "grommet_insert": "TPU accessory, no fixed pose in the assembly",
     "sw1_coupon": "test coupon, not a robot part — qualifies SW1_FIT before the shoulder_sw1 print (#377)",
 }

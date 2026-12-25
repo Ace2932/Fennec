@@ -163,6 +163,14 @@ Keep 2-3 spare horn discs (hard falls can strip a spline).
 **2026-12-25:** the clip only sits at the KNEE loop, femur x84 and tibia **x58**
 (measured, gated by `mate_audit.py`). At femur x44 and at both coax places use a
 bare zip tie. ~~A clip at both ends of every loop~~ was never possible there.
+- **Coax tunnel exit (HIP loop): `hip_clip.scad`**, 4 installed, 1 per leg. One
+  2.5 mm tie per side wall, then the bundle tied to the tongue. Never one tie
+  through both side holes: it crosses the middle of the 5 mm cable slot. Put the
+  ties in **before the hip servo**, heads under the clip. The coax has a groove for
+  them since 2026-12-25: the servo sits 0.8 mm from that wall, a tie is 1.1 thick.
+- **Femur x44:** the cable lies in the groove, bare tie across it.
+- **Coax connector bay (HAA loop):** bare tie. This loop only moves about 5 mm
+  over the whole hip roll, and the trot does not roll the hip.
 
 Each flex zone gets a **clip at BOTH loop ends** (the existing zip tie
 threads the leg's Ø3.2 pair AND the clip's matching holes — no leg mods):

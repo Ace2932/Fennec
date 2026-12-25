@@ -635,6 +635,11 @@ module coax_v6() {
         for (sx = [-1, 1])
             translate([sx * 7, 17, -36]) rotate([0, sx*90, 0])
                 cylinder(d = 3.2, h = BLK_X - 6);
+        // Tie groove in both side walls, from that hole down to the bottom edge
+        // (2026-12-25). The hip servo sits 0.8 mm from the inboard wall and a 2.5 mm tie is
+        // 1.1 thick, so on that side no tie could pass. An already printed coax: file it.
+        for (mx = [0, 1]) mirror([mx, 0, 0])
+            translate([BLK_X - 1.4, 17 - 1.7, -45]) cube([3, 3.4, 9]);
 
         // HAA connector-bay zip anchor (LA-29, cable-management review
         // 2026-07-16): HFE (femur x44/x52/x84) and KFE (tibia x44/x62/x84)

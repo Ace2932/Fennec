@@ -98,7 +98,8 @@ The `~100 g` budget in §0 checks out: the full set is **~102 g**.
 | SM3_Foot shoe (`original_body_files/SM3_Foot.stl`) | 5 | 3.6 | ~22 | ✅ printed |
 | knee_bumper | 5 | 6.5 | ~40 | ✅ printed |
 | skid_rail | 2 | 4.7 | ~11 | ✅ printed |
-| cable_clip | 27 | 0.85 | ~28 | ✅ printed 2026-08-01 — 20 install (5/leg) + 7 spares |
+| cable_clip | 27 | 0.85 | ~28 | ✅ printed 2026-08-01 — ~~20 install (5/leg) + 7 spares~~ 8 install (2/leg), 19 spares (2026-12-25) |
+| hip_clip | 4 | 2.0 | ~10 | ⬜ new 2026-12-25, 1/leg |
 | grommet_insert | 11 (LA-25 ladder) | 0.40 / 0.43 / 0.46 | ~5.9 | ⬜ 1× OD 12.2 (negative control) + 5× **12.7** (tracked default) + 5× 13.2 — see the ladder note below |
 | ~~case_slot_grommet~~ | ~~1~~ 0 | 0.55 | — | ❌ RETIRED 2026-12-25 |
 | lead_notch_grommet | 2 | 0.24 | ~1 | ⬜ |
@@ -189,6 +190,27 @@ at `original_body_files/SM3_Foot.stl`. `leg_v6/check_shoe.py` gates its fit agai
 the tibia toe; last run 2026-07-31 clean on both sides (0/21000 interference points,
 inner-face gap median 0.277 / p90 0.505 against the 0.4 median limit).
 
+### 1c. Reprint list, 2026-12-25 (Aiden: reprint the trunk, the cradle and the bumpers)
+
+These parts changed after they were printed (`docs/cad-review-2026-12-25.md`). Volumes
+are of the solid STL.
+
+| Order | Part | Qty | Material | ea cm³ | Why |
+|---|---|---|---|---|---|
+| 1 | `hip_clip` | 1, then 3 | TPU 95A | 2.0 | **new**: cable guide at the hip. Try one on a coax first |
+| 1 | `knee_bumper` | 5 | TPU 95A | 5.8 | base was 1.5 mm inside the tibia |
+| 2 | `shoulder` (rear) | 1 | PA6-CF | 124.9 | no feet, wall cut back, screws can go in |
+| 2 | `trunk` | 1 | PA6-CF | 84.5 | matches the shoulder; standoff holes and the slab trim for the boards are printed in, nothing left to drill. **Floor down, supports under the 4 bottom corners only**, brim |
+| 3 | `shoulder_sw1` (front) | 1 | PA6-CF | 121.8 | same as the rear, with the SW1 hole |
+| 3 | `riser_bay` | 1 | PETG-CF | 99.1 | cable notches, driver room |
+| 4 | `jetson_case_mount` | 1 | PA6-CF | 8.3 | walls around the insert holes |
+
+Bolt the rear shoulder to the trunk before you print 3. It is the joint that changed most.
+The coax, head, ears and pod changed too, but no record says that they were printed.
+If a coax is printed, print it again: its rim touches the shoulder plate, its horn screw heads
+stand in the servo, and it has no tie groove.
+Clamp bars: wait for the Jetson case measurement.
+
 ### 2a-0. 🔴 SUPPORTS — the whole list, in one place
 
 <!-- GENERATED BLOCK: supports-table.
@@ -199,7 +221,7 @@ inner-face gap median 0.277 / p90 0.505 against the 0.4 median limit).
 Studio never consults it, so it is reproduced here — and a test keeps the two in sync,
 because the first version of this table drifted between being written and being merged.
 
-**12 parts need supports; 18 must have them OFF.** Check before every print.
+**12 parts need supports; 19 must have them OFF.** Check before every print.
 
 **SUPPORTS ON:**
 
@@ -226,6 +248,7 @@ because the first version of this table drifted between being written and being 
 | `control_pod` | PETG-CF | +Z |
 | `floor_plate` | PETG-CF | as modelled |
 | `grommet_insert` | TPU 95A | as modelled |
+| `hip_clip` | TPU 95A | as modelled |
 | `jetson_case_mount` | PA6-CF | as modelled |
 | `jetson_clamp_bar` | PA6-CF | as modelled |
 | `knee_arm` | PA6-CF | as modelled |

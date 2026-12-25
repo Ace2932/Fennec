@@ -213,11 +213,12 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
    URDF joint ranges + firmware clamps; the gate prints beyond-limit poses
    as documented HITs. It's an anti-gravity pose (knee lifted over the
    deck), not a collapse direction — software limit is the artifact fix.
-1. **REAR stack corners vs trunk slabs (KNOWN, documented in the gate)**:
+1. **REAR stack corners vs trunk slabs**: cut in the CAD since 2026-12-25
+   (`trunk.scad` SET 5), and the gate now fails on any contact. ~~KNOWN, documented in the gate~~:
    with the stack at ctr x −4 (floor plate), only the two REAR corners
-   intersect the leaning slabs → **hand-trim the two rear slab inner ends
-   to x ≤ −60.5 when the boards arrive**; front slabs stay stock. Gate
-   fails on any hit outside that zone (front hits included). The slabs
+   intersect the leaning slabs → ~~**hand-trim the two rear slab inner ends
+   to x ≤ −60.5 when the boards arrive**~~ (only for a trunk printed before
+   that); front slabs stay stock. The slabs
    only ever supported the stock covers.
 2. **Mezzanine seat = the 2.0 floor plate, top z 5.9; stack top 64.0**
    (deck-boss bottoms 65.3 → 1.3 clear; deck underside 67.9 → 3.9).
@@ -409,4 +410,4 @@ asserts.
 4. ~~Jetson on 6.3 spacers: port plugs clear the slot edges; SMA nut clearance.~~
    Case in the cradle: cables pass between the case and the −y rail (5 mm).
 5. ~~Deck flatness under the mast base~~ (mast retired).
-6. Stock-shell slab trim done/not-needed per finding 1.
+6. ~~Stock-shell slab trim done/not-needed per finding 1.~~ In the CAD (2026-12-25).

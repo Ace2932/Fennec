@@ -2,7 +2,10 @@
 // NOVA chassis — DERIVED TRUNK (stock Nova-SM3 geometry, PRINTED holes)
 // =============================================================================
 // PRINT: PA6-CF, FLOOR-DOWN (floor slab on the bed, side walls rising, open
-//   top) — zero supports. The alternative, open-side-down, would bridge the
+//   top) — ~~zero supports~~ supports ONLY under the 4 bottom end corners
+//   since 2026-12-25: the SET 4 cuts hang 0..12 mm over the bed at 29-45 deg
+//   (about 130 mm2 each). Paint them on; add a brim. The rest prints without,
+//   as it did before. The alternative, open-side-down, would bridge the
 //   whole floor slab across the top of the walls.
 //   ⚠ SLICE trunk.stl, NOT a render of this file — the shipped part is built
 //   by trunk_build.py (trimesh + manifold3d); OpenSCAD's boolean leaves 8
@@ -131,9 +134,35 @@ module corner_cut() {
 // so a stock-mesh swap or shoulder rev can't silently break it.
 // -----------------------------------------------------------------------
 
+// -----------------------------------------------------------------------
+// SET 5 — rear corner slabs, inner ends back to x -60.5 (2026-12-25, for the
+// reprint). The boards' rear edge is at x -59.5 and they go in from above, so the
+// cut is open to the top. It was a hand trim "when the boards arrive". The slabs
+// carried the stock covers only; the riser stops 0.1 above them.
+// An already printed trunk: trim the two slabs by hand as before.
+// -----------------------------------------------------------------------
+SLAB_X  = -60.5;
+SLAB_Y0 = 28.5;
+SLAB_Y1 = 46;      // board edge is y 45
+SLAB_Z0 = 24.5;    // board bottom is z 26
+
+// -----------------------------------------------------------------------
+// SET 6 — board standoff pilots, 4x O2.5, M3x10 self-tap through floor_plate
+// (its STK_X / STK_Y / pilot). They were drilled with the plate as a guide.
+// The (-40.5, -33) one lands on the edge of the stock rear corner opening
+// (y < -33.5), so STK_TAB adds floor under it. floor_plate covers that opening.
+// -----------------------------------------------------------------------
+STK_X = [-40.5, 33.5];
+STK_Y = 33;
+STK_D = 2.5;
+STK_TAB = [-45, -37, 9, 5];     // x0, y0, size x, size y; z 0.05..3.8
+
 module trunk() {
     difference() {
-        import(TRUNK_STL, convexity = 10);
+        union() {
+            import(TRUNK_STL, convexity = 10);
+            translate([STK_TAB[0], STK_TAB[1], 0.05]) cube([STK_TAB[2], STK_TAB[3], 3.75]);
+        }
 
         // SET 1 — battery mount, 6x
         for (bx = BATT_BOSS_X, sy = [1, -1])
@@ -153,6 +182,15 @@ module trunk() {
         // SET 4 — end corners
         for (mx = [0, 1], my = [0, 1])
             mirror([mx, 0, 0]) mirror([0, my, 0]) corner_cut();
+
+        // SET 5 — rear slab ends
+        for (my = [0, 1])
+            mirror([0, my, 0]) translate([SLAB_X, SLAB_Y0, SLAB_Z0])
+                cube([8, SLAB_Y1 - SLAB_Y0, 24]);
+
+        // SET 6 — board standoff pilots
+        for (bx = STK_X, sy = [1, -1])
+            translate([bx, sy * STK_Y, -0.1]) cylinder(d = STK_D, h = 4.1);
     }
 }
 

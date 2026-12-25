@@ -60,7 +60,7 @@ All gates were green while the 9 blockers were in the CAD. So each gate below wa
 | Screws that bottom | `access_check` | red with M3x12 and with M2x8 |
 | Cradle screw heads | `access_check` | red, 4 of 4 |
 | Pod not supported | feet check in `access_check` | red |
-| Cable clips | seat check in `mate_audit` | red at femur x44 |
+| Cable clips, hip clip | seat and cable-way check in `mate_audit` | red at femur x44; red with the hip clip 3 mm off. The ties are bodies in the gate too: red on the coax without the groove |
 | Viewer, rear hips | assert in `gen_viewer.py` | red. Knee direction was only looked at, **no gate** |
 | Servo case screws too short | **none** | needs a measured servo |
 | Clamp bar gap | **none** | needs a measured Jetson case |
@@ -77,14 +77,14 @@ No gate covers strength, real plug sizes, or how a part really prints. `mate_aud
 | Cradle screw heads hit the skirt (1x) | 0.45 mm, rear pair also the end wall | Relief pockets |
 | E-stop pod column is not braced (1x) | Gussets miss it by 3 mm. About 33 MPa at 100 N, calculated | Join them before the first print |
 | Clamp bars do not touch the Jetson case (1x) | 1.2 to 2.8 mm gap over most of it | Measure the case, add a TPU pad |
-| ~~4 of 5~~ 3 of 5 cable clip places do not fit the clip (measured again 2026-12-25: femur x84 and tibia x58 do fit) | Coax has no hole pair, the femur groove came after the clip | Done: bare ties at those 3. The hip loops have no bend relief at the ends |
+| ~~4 of 5~~ 3 of 5 cable clip places do not fit the clip (measured again 2026-12-25: femur x84 and tibia x58 do fit) | Coax has no hole pair, the femur groove came after the clip | Done: new part `hip_clip.scad` (TPU, 1 per leg) at the coax tunnel exit, bare ties at the other 2. No tie could pass between the coax wall and the hip servo (0.8 mm), so the coax got a tie groove |
 | 3D viewer shows the rear legs wrong (2x) | `gen_viewer.py` moves them, it must yaw them. Hip axis drawn at x -152.8, correct is -129.6 | Same fix as `preview_assembly.py` |
 
 ## Not finished
 
 - Buck cards (#366), fuse block (#369), voltmeter (#370): no mount in the CAD.
 - D456 screws: no length, and the thread is not confirmed. The holes in `d456_ref.stl` are 4.2 mm.
-- Trunk floor: 4 mezzanine holes still need a drill.
+- ~~Trunk floor: 4 mezzanine holes still need a drill.~~ Printed in, together with the rear slab trim for the boards (2026-12-25, for the trunk reprint).
 - `oled_tray`, straps, grommets, cable clips and SW1 are missing from the preview or the viewer.
 - No fastener rows for shoulder to trunk, OLED tray, D456 and mezzanine.
 

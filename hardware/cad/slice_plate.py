@@ -227,6 +227,10 @@ PARTS = {
         _leg("cable_clip.stl"), "TPU 95A", down=None, scad=_leg("cable_clip.scad"),
         doc="Print: TPU 95A, flat (base down), 100% infill",
     ),
+    "hip_clip": Part(
+        _leg("hip_clip.stl"), "TPU 95A", down=None, scad=_leg("hip_clip.scad"),
+        doc="Print: TPU 95A, base down, tongue up, no supports, 100% infill",
+    ),
     "grommet_insert": Part(
         _leg("grommet_insert.stl"), "TPU 95A", down=None, scad=_leg("grommet_insert.scad"),
         doc="Print: TPU 95A flange-down, 100% infill",
@@ -565,8 +569,8 @@ UNRESOLVED = {
         "chassis/trunk.stl",
         "built by trunk_build.py (trimesh + manifold3d), NOT by OpenSCAD, so "
         "check_stl_fresh.py SKIPs it and gate 1 cannot cover this plate. "
-        "Material/orientation for a part this size also need a decision that no "
-        "doc records."),
+        "Slice it by hand: PA6-CF, floor-down, supports under the 4 bottom end "
+        "corners only (trunk.scad header)."),
     "head_ear": (
         "chassis/head_ear.stl",
         "material is deliberately OUTSIDE the three modelled here: print-batch "

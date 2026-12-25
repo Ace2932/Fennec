@@ -7,8 +7,8 @@
 //   femur x44          the cable groove is as wide as the clip: 1% of the base touches
 //   coax tunnel exit   the holes run sideways through the walls, not as a +/-5 pair
 //   coax connector bay same
-// Those three have no bell mouth, so the HIP and HAA loops get their bend from
-// the spiral wrap alone. The counts and the 5-station list below are history.
+// The coax tunnel exit has its own part now, hip_clip.scad. The counts and the
+// 5-station list below are history.
 //
 // COUNT CORRECTED 2026-07-31. This header read "print 20: 16 install + spares",
 // which was right when the file was written (2026-07-06): 4 clips per leg, the

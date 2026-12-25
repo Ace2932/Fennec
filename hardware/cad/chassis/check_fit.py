@@ -6,10 +6,9 @@ point inside the designed part = the part cuts its counterpart. Cases:
 
   1. riser <-> stock trunk mesh (both directions; designed seat bands excluded)
   2. mezzanine stack envelope (112 x 90 x 58 measured + boss budget) vs riser
-     AND vs trunk — the four stack corners vs the trunk's leaning corner
-     slabs is a KNOWN, DOCUMENTED conflict (see EXPECTED_STACK_ZONE): the
-     fix is a hand-trim of the slab lower corners when the boards arrive,
-     NOT a riser change. Gate fails only on hits OUTSIDE that zone.
+     AND vs trunk. The box is as tall as the trunk is deep, so this is also
+     the way in from above. (The rear corner slabs were a KNOWN conflict
+     here, to be trimmed by hand; trunk.scad SET 5 cuts them, 2026-12-25.)
   3. v6 shoulders (rev w/ notch + riser holes) at both ends vs riser
   4. CROUCH-pose leg sweep vs riser: haa x hfe x kfe grid, all four hips
      (rear end + left side are mirror placements — chirality is irrelevant
@@ -43,9 +42,7 @@ point inside the designed part = the part cuts its counterpart. Cases:
      the LOGIC BOARD underside (pb top + the unchanged 20mm pb->lb
      standoff) — the logic-board plane is no longer pinned to Q1's height
      by construction, so this is now an explicit assert (~2mm margin);
-     (d) trunk rear corner SLABS/posts (z24.5..47.2) — same known-zone
-     logic as case 2, but board-accurate: only J1 (XT60 battery-in
-     connector) actually reaches into the zone; (e) the logic board's own
+     (d) trunk rear corner SLABS/posts (z24.5..47.2), board-accurate; (e) the logic board's own
      B.Cu underside (3x 0.6mm 0603 resistors, the parsed parts reaching
      lowest into the 20mm pb->lb gap) clears Q1's top — trivially true by
      construction but now asserted against real parsed geometry on both
@@ -71,7 +68,7 @@ point inside the designed part = the part cuts its counterpart. Cases:
      unreliable there. Every other case-12 pair is watertight-vs-watertight
      and uses report_depth() (signed_distance magnitude, sub-mm noise floor
      — designed seats/butt-joints are excluded via *_seat_mask() first, same
-     idiom as seat_mask()/EXPECTED_STACK_ZONE above).
+     idiom as seat_mask() above).
  14. HEAD-BOSS <-> NECK-BRACKET bolt-axis alignment (AUD-12, 2026-07-10):
      the head.scad USB-C column channel used to run straight through the
      boss, voiding the +y pair of the 4 rear-boss->bracket-wall M3 heat-set
@@ -124,7 +121,7 @@ from trunk_build import BATT_BOSS_X, BATT_BOSS_Y
 # into the ROOT repo (a different git repo), so this gate ran on exactly one
 # machine and never in CI — on the project whose dominant bug class is geometry
 # that is individually right and wrong at the seam.
-TRUNK = str(asset('SM3_Frame_ChassisTrunk.stl'))
+TRUNK = 'trunk.stl'      # the PRINTED trunk; this was the stock mesh until 2026-12-25
 SERVO = str(asset('servo.stl'))
 LEG = str(LEG_V6)
 
@@ -142,13 +139,6 @@ TRAY_FLOOR_Z = -35.8
 # corner posts, CoM pulls 3.5 rearward. 0.1 seat gap above the plate.
 STACK_BOX = (-59.5, 52.5, -45.0, 45.0, 6.0, 64.0)
 HIP_FA, HIP_LAT, HIP_Z = 141.2, 39.05, 38.05
-
-# REAR stack corners vs the trunk's leaning corner slabs — known +
-# documented. Disposition: trim the two REAR slab inner ends back to
-# x <= -60.5 (full height) when the fabbed boards arrive — the slabs only
-# ever supported the stock covers. Front slabs stay untouched; any front
-# hit fails the gate. SIGNED x range.
-EXPECTED_STACK_ZONE = dict(x=(-60.0, -52.9), y=(28.5, 48.5), z=(24.5, 47.2))
 
 # ---- case 12 constants (CR-7/#39: jetson_clamp_bar.scad,
 # jetson_case_mount.scad, riser_bay.scad, control_pod.scad, l2_adapter.scad,
@@ -233,13 +223,6 @@ def seat_mask(p):
     return skirt | plateau
 
 
-def in_zone(p, z):
-    return ((p[:, 0] > z['x'][0]) & (p[:, 0] < z['x'][1]) &
-            (np.abs(p[:, 1]) > z['y'][0]) & (np.abs(p[:, 1]) < z['y'][1]) &
-            (p[:, 2] > z['z'][0]) & (p[:, 2] < z['z'][1]))
-
-
-# ---- case 12 helpers (CR-7/#39) ---------------------------------------------
 def report_depth(label, hits, mesh, noise_mm=0.05):
     """Like report(), but quantifies HOW FAR a hit set penetrates its
     counterpart (trimesh.proximity.signed_distance, positive = inside)
@@ -1135,14 +1118,7 @@ def main():
     hits = sp[riser.contains(sp)]
     bad |= report('stack envelope vs riser', hits)
     hits = sp[trunk.contains(sp)]
-    known = in_zone(hits, EXPECTED_STACK_ZONE) if len(hits) else np.array([], bool)
-    if len(hits) and known.all():
-        print(f'HIT   stack vs trunk REAR corner slabs: {len(hits)} pts — '
-              f'KNOWN (trim the two rear slab inner ends to x <= -60.5 when '
-              f'the boards arrive; front slabs stay)')
-    else:
-        bad |= report('stack vs trunk OUTSIDE the known rear-slab zone',
-                      hits[~known] if len(hits) else hits)
+    bad |= report('stack vs trunk, seated and on the way in', hits)
 
     # ---- 3. shoulders vs riser -------------------------------------------------
     # #377: the ends are DIFFERENT PARTS now — front carries the SW1 Contura
@@ -1651,18 +1627,10 @@ def main():
                   f"(STATUS.md) -- caliper before trusting this margin")
 
     # (d) trunk rear corner slabs (POSTS, z24.5..47.2 -- distinct from the
-    # z0..3.9 stock floor above): same known-zone logic as case 2, but run
-    # against the REAL board (only J1, the XT60 battery-in connector, is
-    # close enough to the rear edge + tall enough to reach the zone).
+    # z0..3.9 stock floor above), against the REAL board
     pb_near = pbp[(pbp[:, 0] < -45) & (np.abs(pbp[:, 1]) > 20) & (pbp[:, 2] > 20)]
     hits = pb_near[trunk.contains(pb_near)] if len(pb_near) else pb_near
-    known = in_zone(hits, EXPECTED_STACK_ZONE) if len(hits) else np.array([], bool)
-    if len(hits) and known.all():
-        print(f'HIT   power board vs trunk REAR corner slab: {len(hits)} pts — '
-              f'KNOWN (J1 XT60 connector; same x<=-60.5 trim as case 2)')
-    else:
-        bad |= report('power board vs trunk REAR corner slab OUTSIDE the known zone',
-                      hits[~known] if len(hits) else hits)
+    bad |= report('power board vs trunk rear corner slab', hits)
 
     # (e) logic board B.Cu underside (3x 0.6mm 0603 resistors -- the only
     # B.Cu parts on this board, the parsed parts reaching lowest into the
@@ -1811,7 +1779,7 @@ def main():
     # case: proof the modeled bores sit exactly on each mating part's own
     # bolt axis, not just that "a hole" exists somewhere nearby.
     print('-- case 13: derived trunk (trunk.stl) hole alignment --')
-    trunk_holes = trimesh.load('trunk.stl')
+    trunk_holes = trunk
 
     def axis_open(mesh, pts, label):
         inside = mesh.contains(pts)
@@ -1828,6 +1796,11 @@ def main():
                             for z in np.linspace(0.3, 3.6, 6)])
             bad |= axis_open(trunk_holes, pts,
                               f'battery bolt axis bx={bx:+d} sy={sy:+d}')
+
+    # SET 6 — board standoff pilots, on the floor plate's own pattern
+    for x, y in STANDOFF_XY:
+        pts = np.array([[x, y, z] for z in np.linspace(0.3, 3.6, 6)])
+        bad |= axis_open(trunk_holes, pts, f'standoff pilot axis ({x},{y})')
 
     # SETS 2 and 3 — the shoulder screws: whole joint, not only "a hole exists"
     bad |= shoulder_joint_checks(trunk_holes)

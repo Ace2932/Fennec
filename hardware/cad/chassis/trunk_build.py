@@ -51,6 +51,9 @@ RIB_Z = 11
 RIB_D = 3.4
 NUT_Y0 = 48.4   # inner end of the upper nut slots, SET 3
 CORNER_X0 = 43.5
+SLAB_X, SLAB_Y0, SLAB_Y1, SLAB_Z0 = -60.5, 28.5, 46, 24.5   # SET 5
+STK_X, STK_Y, STK_D = [-40.5, 33.5], 33, 2.5                # SET 6
+STK_TAB = [-45, -37, 9, 5]
 CORNER_TOP = [(43.5, 6.2), (47, 8.9), (49, 9.8), (55.1, 12.2)]
 
 # SET 3, upper shoulder screws: the bores are ALREADY STOCK, only their nut slots
@@ -90,6 +93,12 @@ def assert_mirrors_scad():
         'BATT_BORE_Z0': BATT_BORE_Z0,
         'BATT_BORE_H': BATT_BORE_H,
         'BATT_BOSS_Y': BATT_BOSS_Y,
+        'SLAB_X': SLAB_X,
+        'SLAB_Y0': SLAB_Y0,
+        'SLAB_Y1': SLAB_Y1,
+        'SLAB_Z0': SLAB_Z0,
+        'STK_Y': STK_Y,
+        'STK_D': STK_D,
     }
     bad = []
     for name, here in mirrored.items():
@@ -98,15 +107,14 @@ def assert_mirrors_scad():
             bad.append(f'{name}: not found in trunk.scad (renamed or removed?)')
         elif abs(float(hit.group(1)) - float(here)) > 1e-9:
             bad.append(f'{name}: trunk.scad has {hit.group(1)}, this file has {here}')
-    # CORNER_TOP is a list, so compare it as text rather than as one number.
-    hit = re.search(r'^\s*CORNER_TOP\s*=\s*\[(.+?)\]\s*;', scad, re.M | re.S)
-    if hit is None:
-        bad.append('CORNER_TOP: not found in trunk.scad')
-    else:
-        nums = [float(v) for v in re.findall(r'-?[\d.]+', hit.group(1))]
-        mine = [float(v) for xy in CORNER_TOP for v in xy]
-        if nums != mine:
-            bad.append(f'CORNER_TOP: trunk.scad has {nums}, this file has {mine}')
+    # lists: compare number by number
+    lists = {'CORNER_TOP': np.ravel(CORNER_TOP), 'STK_X': STK_X, 'BATT_BOSS_X': BATT_BOSS_X,
+             'STK_TAB': STK_TAB}
+    for name, here in lists.items():
+        hit = re.search(rf'^\s*{name}\s*=\s*\[(.+?)\]\s*;', scad, re.M | re.S)
+        nums = [float(v) for v in re.findall(r'-?[\d.]+', hit.group(1))] if hit else None
+        if nums != [float(v) for v in here]:
+            bad.append(f'{name}: trunk.scad has {nums}, this file has {list(here)}')
     if bad:
         raise SystemExit(
             'trunk_build.py has DRIFTED from trunk.scad (#321):\n  '
@@ -115,7 +123,7 @@ def assert_mirrors_scad():
               ' tests the holes it parses out of trunk.scad. While these two'
               ' disagree, a green gate says nothing about the printed part.'
               ' Fix both, then re-run.')
-    print(f'constants mirror trunk.scad: {len(mirrored) + 1} checked, all agree')
+    print(f'constants mirror trunk.scad: {len(mirrored) + len(lists)} checked, all agree')
 
 
 def straight_bore(d, z0, h, sections=48):
@@ -144,6 +152,15 @@ def main():
             m.apply_translation([bx, sy * BATT_BOSS_Y, 0])
             tools.append(m)
 
+    for sy in (1, -1):
+        m = trimesh.creation.box([8, SLAB_Y1 - SLAB_Y0, 24])
+        m.apply_translation([SLAB_X + 4, sy * (SLAB_Y0 + SLAB_Y1) / 2, SLAB_Z0 + 12])
+        tools.append(m)
+        for bx in STK_X:
+            m = straight_bore(STK_D, -0.1, 4.1)
+            m.apply_translation([bx, sy * STK_Y, 0])
+            tools.append(m)
+
     for sx in (1, -1):
         for sy in (1, -1):
             m = trimesh.creation.cylinder(radius=RIB_D / 2, height=3.7, sections=48)
@@ -154,13 +171,20 @@ def main():
             tools += [m, n, corner_cut(sx, sy)]
 
     print(f'trunk: watertight={trunk.is_watertight} faces={len(trunk.faces)}')
-    print(f'subtracting {len(tools)} tool solids (6 battery + 4 rib + 4 nut slot + 4 corner)')
+    print(f'subtracting {len(tools)} tool solids (6 battery + 2 slab + 4 standoff + 4 rib + 4 nut slot + 4 corner)')
 
+    tab = trimesh.creation.box([*STK_TAB[2:], 3.75])
+    tab.apply_translation([STK_TAB[0] + STK_TAB[2] / 2, STK_TAB[1] + STK_TAB[3] / 2, 0.05 + 3.75 / 2])
+    trunk = trimesh.boolean.union([trunk, tab], engine='manifold')
     result = trimesh.boolean.difference([trunk] + tools, engine='manifold')
     result.update_faces(result.nondegenerate_faces())
     result.remove_unreferenced_vertices()
 
-    bodies = result.split(only_watertight=False)
+    # manifold3d 4 leaves two flat slivers (0.0000 mm3) of the stock mesh's own bad spot
+    # as separate bodies; manifold3d 3 kept them attached. Anything with volume stays an error.
+    bodies = [b for b in result.split(only_watertight=False) if abs(b.volume) > 1e-3]
+    if len(bodies) == 1:
+        result = bodies[0]
     print(f'result: watertight={result.is_watertight} bodies={len(bodies)} '
           f'volume={result.volume / 1000:.1f}cm3 euler={result.euler_number}')
     assert result.is_watertight, 'boolean result is not watertight'
