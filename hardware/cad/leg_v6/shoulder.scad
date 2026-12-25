@@ -99,10 +99,10 @@ WEB_X0    = 47.2;    // clears the wheel-screw heads (x 44.05 + 3.0)
 TRUNK_SCREWS = [[51.75, -14.05], [42.5, -27.05]];
 RISER_SCREW  = [40, 29.35];          // riser hold-down, M3x12 into its insert
 DRIVE_D      = 6.0;                  // head + hex key channel through web/wall
-// Flange bottom corner, [x, z]: swept by the knee arm at fold <= 58 (1.5 mm gap).
+// Flange bottom corner, [x, z]: swept by the knee arm at fold <= 60 (1 to 1.5 mm gap).
 // trunk.scad cuts the same corner off the shell behind it (CORNER_*).
-FLANGE_CORNER = [[43.5, -38.1], [43.5, -29.85], [50, -29.25],
-                 [55.1, -27.05], [55.1, -38.1]];
+FLANGE_CORNER = [[43.5, -38.1], [43.5, -29.85], [47, -28.45],
+                 [49.5, -27.15], [55.1, -24.65], [55.1, -38.1]];
 // plate flange bore grid (shared with shoulder_plate.scad)
 PLATE_BX  = [27, 51];
 // LA-28b (2026-07-11): outer PLATE_BY 15.2->14.0 -- at 15.2 the Ø4.0

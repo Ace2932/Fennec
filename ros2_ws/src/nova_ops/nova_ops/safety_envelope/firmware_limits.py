@@ -124,14 +124,14 @@ def build_hfe_envelope_data(calib: Dict[int, JointHomeCalib]) -> List[float]:
     WHY NOT JUST A TIGHTER SCALAR. Because a scalar is permissive precisely
     where the hazard is. Measured from the chassis gate, front leg:
 
-        haa +40 -> fold cap 47.2 deg      haa   0 -> 67.9
-        haa -15 -> fold cap 13.8 deg      haa -20 ->  9.7      haa -30 -> 0.5
+        haa   0 -> fold cap 60.7 deg      haa -10 -> 59.9     (2026-12-25)
+        haa -12 -> fold cap 36.8 deg      haa -15 -> 15.8
 
     Inboard haa tucks the leg under the belly where the LiPo sits, and the fold
     cap collapses. The +50 scalar this replaces would happily pass a +50 fold at
-    haa -15, where the real cap is +13.8. A scalar that DID cover the legal haa
-    range would have to be +13.8, which deletes the gait (the trot peaks at
-    +59.4). So the backstop has to see posture, and this is the smallest thing
+    haa -15, where the real cap is +15.8. A scalar that DID cover the legal haa
+    range would have to be +15.8, which deletes the gait (the trot peaks at
+    +55.2). So the backstop has to see posture, and this is the smallest thing
     that does.
 
     THE FIRMWARE STAYS DUMB. Everything is converted to raw counts HERE, by the
@@ -143,11 +143,13 @@ def build_hfe_envelope_data(calib: Dict[int, JointHomeCalib]) -> List[float]:
 
     CONSERVATIVE OVER kfe, EXACT OVER haa. The real envelope is 2-D in
     (haa, kfe); this collapses the kfe axis by taking the tightest window over
-    every kfe in the table. So the firmware window is never LOOSER than the host
-    gate at any posture (the safety property, and there is a test for it over
-    both mounting signs), at the cost of being up to ~1.6 deg tighter at haa 0.
-    The trot fits with room; a 2-D table would cost message size and firmware
-    complexity to buy back degrees nothing uses.
+    every knee angle the KNEE LIMIT allows (~~every kfe in the table~~, 2026-12-25:
+    half of that grid is knees bent forward, which the knee limit in the companion
+    joint_limits message already refuses, and those rows stop the front thigh at
+    ~48 deg where the trot needs 55). So the firmware window is never LOOSER than
+    the host gate at any posture the knee can take (the safety property, and
+    there is a test for it over both mounting signs). A leg whose knee is not
+    calibrated has no knee limit in the firmware, so it gets every row.
 
     Returns ``[]`` unless every haa and hfe joint is calibrated -- a partial
     table would clamp some legs against a window built from a guessed home,
@@ -155,7 +157,10 @@ def build_hfe_envelope_data(calib: Dict[int, JointHomeCalib]) -> List[float]:
     """
     from ..rom_envelope import haa_urdf_canonical, hfe_bounds
     from ..rom_envelope_table import HAAS, KFES
+    from .limits import load_default_limits
 
+    grid = [math.radians(k) for k in KFES]
+    knee = load_default_limits()
     needed = [jid for _, haa_id, hfe_id in _ENV_LEGS for jid in (haa_id, hfe_id)]
     if not all(is_calibrated(calib.get(jid)) for jid in needed):
         return []
@@ -164,18 +169,21 @@ def build_hfe_envelope_data(calib: Dict[int, JointHomeCalib]) -> List[float]:
     out: List[float] = [float(n_buckets)]
     for leg, haa_id, hfe_id in _ENV_LEGS:
         haa_c, hfe_c = calib[haa_id], calib[hfe_id]
+        kfes = grid
+        kfe_id = hfe_id + 1
+        if is_calibrated(calib.get(kfe_id)):
+            k = knee.get(kfe_id)
+            kfes = [k.lower, k.upper] + [g for g in grid if k.lower < g < k.upper]
         rows = []
         for i in range(n_buckets):
             span = (HAAS[i], HAAS[i + 1])
-            # tightest window over BOTH ends of the haa span and every kfe --
+            # tightest window over BOTH ends of the haa span and every knee angle --
             # the firmware interpolates nothing, so the bucket must be valid
             # everywhere inside it.
             lo, hi = -1e9, 1e9
             for haa_deg in span:
-                for kfe_deg in KFES:
-                    g_lo, g_hi = hfe_bounds(
-                        leg, math.radians(haa_deg), math.radians(kfe_deg)
-                    )
+                for kfe in kfes:
+                    g_lo, g_hi = hfe_bounds(leg, math.radians(haa_deg), kfe)
                     lo, hi = max(lo, g_lo), min(hi, g_hi)
             if lo > hi:  # fully blocked posture band -- pin the joint
                 lo = hi = 0.5 * (lo + hi)

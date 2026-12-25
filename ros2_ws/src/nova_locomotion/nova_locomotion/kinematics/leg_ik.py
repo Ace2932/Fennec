@@ -74,8 +74,8 @@ class LegParams:
     hfe_max: float = 1.501  # +86° toward-trunk MECHANICAL travel (2026-07-25).
     # Was +50 (the riser-skirt graze). That is the bound at ONE posture — full
     # outboard splay with the knee fully folded — not everywhere: measured
-    # (hardware/cad/chassis/hfe_envelope.py) the front leg reaches +70.6 at
-    # haa 0, which is where trot and crawl actually run. A scalar cannot
+    # (hardware/cad/chassis/hfe_envelope.py) the front leg reaches +60.7 at
+    # haa 0 (~~+70.6~~, 2026-12-25: shoulder + trunk are in the table now), which is where trot and crawl actually run. A scalar cannot
     # express a bound that depends on the other two joints, so the chassis
     # constraint now lives in kinematics/rom_envelope.py and is applied per
     # posture by within_limits()/solve_side(). This value is the LINKAGE limit:
@@ -194,8 +194,8 @@ def solve_side(
         raise ValueError(f"side must be 'left'|'right', got {side!r}")
     if leg in FRONT_LEGS or leg in REAR_LEGS:
         # POSTURE-AWARE CLAMP (2026-07-25) — matches within_limits. Clamping every
-        # posture to one worst-case scalar cost real stride: the trot's +59.4 deg
-        # front excursion is chassis-clear at haa 0 (bound +70.6) and was being
+        # posture to one worst-case scalar cost real stride: the trot's +55.2 deg
+        # front excursion is chassis-clear at haa 0 (bound +59.2) and was being
         # pulled back to +50, a bound that only applies at full outboard splay.
         env_lo, env_hi = hfe_bounds(leg, haa_canon, t3)
         hfe_lo = max(env_lo, p.hfe_min_front if leg in FRONT_LEGS else p.hfe_min)
@@ -301,9 +301,11 @@ def within_limits(
     # per leg END and posture cell; intersect it with the leg's own mechanical
     # travel (+-|hfe_min|, the gate's away-trunk figure) so a chassis-clear pose
     # still cannot exceed what the linkage can physically do.
-    #     FRONT  haa +40 / kfe -109 -> +51.7   (this is where the old +50 came from)
-    #     FRONT  haa   0 / kfe -109 -> +70.6   (where trot and crawl actually run)
-    #     REAR   haa   0            -> -80.1
+    # Table cells, 2026-12-25 (shoulder + trunk included, knees as built):
+    #     FRONT  haa   0 / kfe -109 -> +60.7   (where trot and crawl actually run)
+    #     FRONT  haa -12 / kfe -109 -> +36.8   (rolled inboard)
+    #     REAR   haa   0 / kfe -109 -> -51.5
+    #     REAR   haa +40 / kfe -109 -> -29 left, -47 right (Jetson plugs)
     env_lo, env_hi = hfe_bounds(leg, t1, t3)
     lo, hi = max(env_lo, hfe_min), min(env_hi, -hfe_min)
     return (

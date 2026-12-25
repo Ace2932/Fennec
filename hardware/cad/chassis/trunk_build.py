@@ -50,8 +50,8 @@ RIB_Y = 42.5
 RIB_Z = 11
 RIB_D = 3.4
 NUT_Y0 = 48.4   # inner end of the upper nut slots, SET 3
-CORNER_X0 = 51
-CORNER_TOP = [(43.5, 6.2), (49, 7), (55.1, 9.2)]
+CORNER_X0 = 43.5
+CORNER_TOP = [(43.5, 6.2), (47, 8.9), (49, 9.8), (55.1, 12.2)]
 
 # SET 3, upper shoulder screws: the bores are ALREADY STOCK, only their nut slots
 # are cut deeper (NUT_Y0). See trunk.scad.

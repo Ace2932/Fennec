@@ -265,7 +265,7 @@ DATA = {
     # leg part -> mesh key uses side; explode factors (proximal->distal)
     "legParts": {"coax": 0.0, "hfeblock": 22, "femur": 45, "knee": 45,
                  "tibia": 95, "kneebump": 95, "shoe": 140},
-    "rom": {"haaIn": 15, "haaOut": 40, "hfeMin": -86, "hfeMax": 50,
+    "rom": {"haaIn": 15, "haaOut": 40, "hfeMin": -50, "hfeMax": 58,
             "kfe": 109},
 }
 
@@ -312,10 +312,10 @@ HTML = r"""<!doctype html><html><head><meta charset=utf8>
  </div>
  <div class=row><label>HAA roll <b id=vhaa>0°</b></label>
    <input type=range id=haa min=-40 max=40 value=0 step=1></div>
- <div class=row><label>HFE hip <b id=vhfe>40°</b></label>
-   <input type=range id=hfe min=-86 max=50 value=40 step=1></div>
- <div class=row><label>KFE knee <b id=vkfe>80°</b></label>
-   <input type=range id=kfe min=-109 max=109 value=80 step=1></div>
+ <div class=row><label>HFE thigh back <b id=vhfe>40°</b></label>
+   <input type=range id=hfe min=-50 max=58 value=40 step=1></div>
+ <div class=row><label>KFE knee bend back <b id=vkfe>80°</b></label>
+   <input type=range id=kfe min=5 max=109 value=80 step=1></div>
  <button class=act id=stance>stance pose</button>
  <button class=act id=sweep>▶ sweep ROM</button>
 
@@ -330,8 +330,8 @@ HTML = r"""<!doctype html><html><head><meta charset=utf8>
  <label class=ck><input type=checkbox id=gElec checked>jetson + pod</label>
  <button class=act id=reset>reset view</button>
  <div class=tip>drag rotate · scroll zoom · right-drag pan.
-   Sliders honor the CAD fit-gate ROM (haa inboard cap 15°, hfe +50 fold,
-   kfe ±109).</div>
+   Sliders honor the CAD fit-gate ROM (haa inboard cap 15°; thigh 58° back is the front
+   legs' stop, 50° forward the rear legs'; the knee only bends back).</div>
 </div>
 <script>
 const D=__DATA__;
@@ -433,7 +433,10 @@ let cam=Object.assign({},CAM0);
 const CTR=[0,0,-45];
 function legWorld(part,L){
  const lg=D.legs[L],hp=D.hipPt[L];
- const cf=coaxFrame(part,joints[L][1],joints[L][2]);
+ // sliders are ROBOT angles (thigh + = back, knee = bend back). The CAD leg frame
+ // is that at the front and its negative at the rear (rear hip is a 180 yaw).
+ const e=L[0]==='F'?1:-1;
+ const cf=coaxFrame(part,e*joints[L][1],e*joints[L][2]);
  let m=M4.mul(lg.base,cf);
  m=M4.mul(M4.rotPt(joints[L][0]*D.haaSign[L],[1,0,0],hp),m);
  return m;}
@@ -526,7 +529,7 @@ $('sweep').onclick=()=>{if(sweeping){clearInterval(sweeping);sweeping=null;
  $('sweep').textContent='▶ sweep ROM';return;}
  $('sweep').textContent='■ stop';let t=0;
  sweeping=setInterval(()=>{t+=0.03;
-  const haa=Math.sin(t)*20, hfe=Math.sin(t*0.7)*40+10, kfe=Math.sin(t*1.3)*70+30;
+  const haa=Math.sin(t)*20, hfe=Math.sin(t*0.7)*40+10, kfe=Math.sin(t*1.3)*50+57;
   for(const L in joints)joints[L]=[haa,hfe,kfe];refreshSliders();draw();},33);};
 resize();
 </script></body></html>"""

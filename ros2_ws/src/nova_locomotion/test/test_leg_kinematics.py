@@ -82,8 +82,9 @@ def test_hfe_window_is_posture_aware_and_end_specific():
     asserted off the live table rather than hardcoded angles:
 
       1. POSTURE-AWARE — a FRONT leg may fold further toward the trunk when the
-         hip is NOT splayed. Full outboard splay is where the old scalar +50
-         came from; at haa 0 the real bound is ~+70.
+         hip is NOT rolled inboard (59 deg at haa 0, 14 at 12 deg inboard).
+         Until 2026-12-25 this compared against outboard splay, where the bound
+         looked tight only because the knee was looked up bent forward.
       2. END-SPECIFIC — front and rear are constrained in OPPOSITE directions,
          because a positive canonical hfe swings the knee backward, which is
          toward the trunk at the front and away from it at the rear.
@@ -93,14 +94,17 @@ def test_hfe_window_is_posture_aware_and_end_specific():
     # -105, not -109: kfe_range is 1.9 rad = 108.86 deg, so -109 fails the kfe
     # check first and would mask what this test is actually asserting.
     kfe = math.radians(-105.0)
-    _lo_splay, hi_splay = hfe_bounds("FL", math.radians(40.0), kfe)
+    inboard = math.radians(-12.0)     # inside haa_range, or that check would mask this
+    assert abs(inboard) < P.haa_range
+    _lo_in, hi_in = hfe_bounds("FL", inboard, kfe)
     _lo_neut, hi_neut = hfe_bounds("FL", 0.0, kfe)
-    # splaying the hip TIGHTENS the front fold bound — the whole point
-    assert hi_splay < hi_neut, (math.degrees(hi_splay), math.degrees(hi_neut))
-    # and a pose legal at haa 0 can be illegal at full splay
-    mid = 0.5 * (hi_splay + hi_neut)
+    # rolling the hip inboard TIGHTENS the front fold bound — the whole point
+    assert hi_in < hi_neut, (math.degrees(hi_in), math.degrees(hi_neut))
+    # and a pose legal at haa 0 can be illegal there
+    mid = 0.5 * (hi_in + hi_neut)
     assert within_limits((0.0, mid, kfe), P, leg="FL")
-    assert not within_limits((math.radians(40.0), mid, kfe), P, leg="FL")
+    assert within_limits((inboard, 0.0, kfe), P, leg="FL")
+    assert not within_limits((inboard, mid, kfe), P, leg="FL")
 
     # ends are constrained in opposite directions
     front_lo, front_hi = hfe_bounds("FL", 0.0, kfe)

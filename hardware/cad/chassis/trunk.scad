@@ -93,17 +93,17 @@ NUT_Y0 = 48.4;   // inner end of the upper nut slots, SET 3
 // -----------------------------------------------------------------------
 // SET 4 — end-corner cut, 4x: the knee arm sweeps the shell's bottom outer
 // corner from ~53 deg of fold toward the trunk; the trot asks 55.2.
-// Swept volume at fold <= 58, haa 10 deg inboard..40 outboard, + 1.5 mm. Same
+// Swept volume at fold <= 60 (58 past 5 deg of inboard roll), + 1 to 1.5 mm. Same
 // corner as shoulder.scad FLANGE_CORNER. [y, top z] at the end face |x| 63.5,
 // running out to z 0 at |x| CORNER_X0. An already printed trunk: file or saw it.
 // -----------------------------------------------------------------------
-CORNER_X0  = 51;
-CORNER_TOP = [[43.5, 6.2], [49, 7], [55.1, 9.2]];
+CORNER_X0  = 43.5;
+CORNER_TOP = [[43.5, 6.2], [47, 8.9], [49, 9.8], [55.1, 12.2]];
 module corner_cut() {
     hull() {
         for (q = CORNER_TOP) translate([63.5, q[0], -1]) cube([0.2, 0.01, q[1] + 1]);
         translate([CORNER_X0, CORNER_TOP[0][0], -1])
-            cube([0.01, CORNER_TOP[2][0] - CORNER_TOP[0][0] + 0.01, 1]);
+            cube([0.01, CORNER_TOP[3][0] - CORNER_TOP[0][0] + 0.01, 1]);
     }
 }
 

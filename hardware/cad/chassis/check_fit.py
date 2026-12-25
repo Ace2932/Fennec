@@ -660,7 +660,7 @@ def shoulder_joint_checks(trunk):
                 ok = way == 0 and seat > 0.95
                 msg = f'way in blocked pts={way}, seat={seat * 100:.0f}%'
                 if [x, z] in trunk_xz:
-                    bore = tf(tube(cx, z, (0, 1.45), np.arange(y0 - 5.5, y0, 0.5)), S2T)
+                    bore = tf(tube(cx, z, (0, 1.45), np.arange(y0 - 8.2, y0, 0.5)), S2T)   # M3x12: 4 flange + 8
                     rib = tf(tube(cx, z, (2.4,), np.arange(y0 - 3.2, y0 - 0.2, 0.5)), S2T)
                     # a real M3 nut: 5.5 across flats (up/down), corners at 3.15 sideways.
                     # A round probe the size of the flats passed a slot whose end
