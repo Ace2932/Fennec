@@ -51,10 +51,11 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
   stop 0.1 above the wedge plateaus. Lateral register: 4 tabs inside the wall
   inner faces at x ±40 (0.45 clearance, drop-in doctrine).
 - **Hold-down (NO stock-shell mods)**: 4× **M3×12** horizontal through the
-  shoulder flanges into heat-set pads in the riser end walls at (y ±40,
+  shoulder flanges into ~~heat-set~~ **nut** pads (2026-12-25) in the riser end walls at (y ±40,
   z 67.4 — the end-wall pad band z 64.4..70.4 sits above the stack envelope
   and fuses into the deck; a z-65-centered pad protruded into the stack
-  corners, gate catch). Inserts press from the pad's INNER face (from
+  corners, gate catch). ~~Inserts press from the pad's INNER face~~ (they could not: the deck
+  is in the way. A plain M3 nut goes up into a slot from below, glued) (from
   below, pre-mount) so screw tension seats them deeper — outer-face press
   was extraction-loaded (design-review fix).
   Fore-aft location = these screws (±0.15), leg-doctrine style. The riser is
@@ -319,7 +320,8 @@ The "~118 × 100 × 40 interior tub" assumption was WRONG. The stock
    will block the rear sector below ~−19° elevation (cone edge −45°) →
    rear ground inside ~0.4 m is invisible to the L2 and NOTHING else looks
    rearward (D456 faces front). Affects reverse maneuvers.
-11. **Build order (hard constraint)**: floor plate + battery tray bolt
+11. **Build order (hard constraint)**, whole robot in `docs/checklists/build-order.md`,
+   run by `../assembly_check.py`: floor plate + battery tray bolt
    BEFORE the mezzanine — all six battery screws sit under the stack.
 12. **Leg-vs-leg crossing is in-ROM** (front hfe +50 extended + rear −50
    extended overlap in the same y-plane, x ∓40). Not a chassis-parts

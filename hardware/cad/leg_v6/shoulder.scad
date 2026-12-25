@@ -97,7 +97,7 @@ WEB_X0    = 47.2;    // clears the wheel-screw heads (x 44.05 + 3.0)
 //   lower: through the trunk's end rib (trunk z 11). The stock z 5 bores are
 //          NOT used: the knee arm sweeps that corner.
 TRUNK_SCREWS = [[51.75, -14.05], [42.5, -27.05]];
-RISER_SCREW  = [40, 29.35];          // riser hold-down, M3x12 into its insert
+RISER_SCREW  = [40, 29.35];          // riser hold-down, M3x12 into its nut
 DRIVE_D      = 6.0;                  // head + hex key channel through web/wall
 // Flange bottom corner, [x, z]: swept by the knee arm at fold <= 60 (1 to 1.5 mm gap).
 // trunk.scad cuts the same corner off the shell behind it (CORNER_*).
@@ -485,7 +485,8 @@ module shoulder_v6(sw1 = false) {
         // WINDOW above, not through this notch.
         translate([-26, FLANGE_Y0 - 0.1, 19.5])
             cube([52, REAR_W0 - FLANGE_Y0 + 0.1 + EPS, DECK_Z1 - 19.5 + 0.1]);
-        // riser hold-down holes: M3x12 from outside into heat-sets in the
+        // riser hold-down holes: M3x12 from outside into ~~heat-sets~~ M3 nuts
+        // (2026-12-25, riser_bay.scad) in the
         // riser end walls at (x +/-40, z 29.35) = trunk (y +/-40, z 67.4)
         // (CR-8 #1: stack-verified 2026-07-10 — 4mm flange + 2.0mm clear
         // wall zone + 5.7mm insert engagement = 11.7 min, M3x12 fits with

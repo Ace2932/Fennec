@@ -132,6 +132,7 @@ LEG_H   = 10.5;
 PLATE_T = 5.5;                   // 4.0 insert + 1.5 blind floor. NOT arbitrary.
 PLATE_Z = DECK_Z + LEG_H;        // bezel underside 90.05, top 95.55
 LEG_W   = 7.0;                   // square leg; 3.4 clear needs >=1.8 wall
+LEG_Y1  = 22.55;                 // outer face: 0.45 inside the shoulder plates (y 23.0)
 
 // ---- SSD1331, CALIPERED 2026-08-08 ----------------------------------------
 BOARD_X = 30.7;    // the 30.6 axis runs FORE-AFT
@@ -166,8 +167,14 @@ module oled_tray() {
                 cube([PLATE_X1-PLATE_X0, PLATE_Y1-PLATE_Y0, PLATE_T]);
             // four legs down to the deck, one per existing heat-set
             for (b = BOLT)
-                translate([b[0]-LEG_W/2, b[1]-LEG_W/2, DECK_Z])
-                    cube([LEG_W, LEG_W, LEG_H + EPS]);
+                intersection() {
+                    translate([b[0]-LEG_W/2, b[1]-LEG_W/2, DECK_Z])
+                        cube([LEG_W, LEG_W, LEG_H + EPS]);
+                    // the shoulder plates' inner edges are at y +/-23.0 and the two
+                    // rear legs ended there too: no gap at all (2026-12-25)
+                    translate([b[0]-LEG_W, -LEG_Y1, DECK_Z])
+                        cube([2*LEG_W, 2*LEG_Y1, LEG_H + EPS]);
+                }
         }
         // M3 clearance straight through leg AND bezel: the screw drops in from
         // above, head lands on the bezel top, and threads into the deck's

@@ -145,8 +145,10 @@ module head() {
             // into the slot, under the z130.5 hook (no front bolt; the front
             // was unreachable). Above the D456 (z<124), below the L2 (z<133).
             difference() {
-                translate([146, -15, CROWN_Z0 + CROWN_T - 1])
-                    cube([14, 30, 5.5]);               // x146..160, z127..132.5 (laps crown z128)
+                // y +/-14.55: 0.45 inside the adapter's 30 wide pocket. It was 30 in 30
+                // (2026-12-25), so printed parts would not have slid together.
+                translate([146, -14.55, CROWN_Z0 + CROWN_T - 1])
+                    cube([14, 29.1, 5.5]);             // x146..160, z127..132.5 (laps crown z128)
                 translate([145, -16, CROWN_Z0 + CROWN_T - EPS])
                     cube([13.5, 32, 2.5]);             // tongue slot z128..130.5
             }

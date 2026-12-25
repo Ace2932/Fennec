@@ -155,8 +155,9 @@ model missed (real bay = full case width).
 
 ## Assembly order (constraint, not preference)
 1. Bolt femur↔coax (hfe horn + wheel) — the horn screws are driven THROUGH
-   the empty haa pocket; 2. plug + drop the haa servo, floor screws + strap;
+   the empty haa pocket, ~~from inside~~ through 4 holes in its far wall (2026-12-25); 2. plug + drop the haa servo, floor screws + strap;
    3. tibia↔femur anytime; 4. shoulder last. Servicing hfe = pull haa servo.
+Every step with its tool: `docs/checklists/build-order.md`, run by `../assembly_check.py`.
 Keep 2-3 spare horn discs (hard falls can strip a spline).
 
 ### Cable dressing (backlog #18 — `cable_clip.scad`, TPU 95A, ~~20 installed = 5 per leg × 4~~ 8 installed = 2 per leg × 4)

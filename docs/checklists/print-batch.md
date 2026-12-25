@@ -202,13 +202,20 @@ are of the solid STL.
 | 2 | `shoulder` (rear) | 1 | PA6-CF | 124.9 | no feet, wall cut back, screws can go in |
 | 2 | `trunk` | 1 | PA6-CF | 84.5 | matches the shoulder; standoff holes and the slab trim for the boards are printed in, nothing left to drill. **Floor down, supports under the 4 bottom corners only**, brim |
 | 3 | `shoulder_sw1` (front) | 1 | PA6-CF | 121.8 | same as the rear, with the SW1 hole |
-| 3 | `riser_bay` | 1 | PETG-CF | 99.1 | cable notches, driver room |
+| 3 | `riser_bay` | 1 | PETG-CF | 98.9 | cable notches, driver room, **nut slots: its 4 end inserts could not be pressed in**, side tabs had no gap to the trunk |
 | 4 | `jetson_case_mount` | 1 | PA6-CF | 8.3 | walls around the insert holes |
+| 4 | `coax_R` | **1 first**, then 1 | PA6-CF | 26.1 | rim touched the shoulder plate, horn screw heads stood in the servo, no tie groove, **one horn screw behind a 0.3 mm skin**; now 4 driver holes |
+| 4 | `coax_L` | 2 | PA6-CF | 26.1 | same |
+| 5 | `head` | 1 | PA6-CF | 45.6 | new ear bolt places, lidar cable notch, front hook had no side gap |
+| 5 | `head_ear`, `head_ear_L` | 1 + 1 | **plain PETG or ASA, no CF** | 7.0 | bolts were under the blade |
+| 5 | `control_pod` | 1 | PETG-CF | 17.0 | column braced, feet on the shoulder deck |
 
 Bolt the rear shoulder to the trunk before you print 3. It is the joint that changed most.
-The coax, head, ears and pod changed too, but no record says that they were printed.
-If a coax is printed, print it again: its rim touches the shoulder plate, its horn screw heads
-stand in the servo, and it has no tie groove.
+~~The coax, head, ears and pod changed too, but no record says that they were printed.~~
+Aiden, 2026-12-25: most of the coax, head, ears and pod were printed. They are on the list now.
+Print one `coax_R` first and do leg steps 5 to 8 of [build-order.md](build-order.md) with the printed
+thigh. It is the only test of the servo plugs in their tunnel.
+`oled_tray` changed by 0.45 mm. If it is printed, file that much off the outer face of the two rear legs.
 Clamp bars: wait for the Jetson case measurement.
 
 ### 2a-0. 🔴 SUPPORTS — the whole list, in one place
@@ -552,7 +559,8 @@ batching them.
 - [ ] 1× head + 1× neck_bracket + 1× l2_adapter + 2× head_ear (FIT-CHECK — prove
       the L2 Ø51 + D456 ±47.5 patterns vs the real parts; the ear feet bolt to
       the pad; the L2 adapter tongue slides under the crown lip)
-- [ ] **ASSEMBLY ORDER (head)** — every fastener driver-access audited 2026-07-08:
+- [ ] **ASSEMBLY ORDER (head)** — every fastener driver-access audited 2026-07-08.
+      Whole robot, 2026-12-25: [build-order.md](build-order.md).
       - BENCH-a: **L2 → l2_adapter** — 4× M3 up from the adapter BOTTOM (heads
         countersunk flush) into the L2 base. All 4 reachable on the bare plate.
       - BENCH-b: **D456 → head face plate** — 2× M3 from behind the tilted plate

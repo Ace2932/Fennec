@@ -65,6 +65,29 @@ All gates were green while the 9 blockers were in the CAD. So each gate below wa
 | Servo case screws too short | **none** | needs a measured servo |
 | Clamp bar gap | **none** | needs a measured Jetson case |
 
+### Putting it together, one part at a time (2026-12-25, later the same day)
+
+Everything above looks at the finished robot. `assembly_check.py` builds it: 45 parts brought in past
+only what is already there, 136 screws each with a tool that turns, 58 inserts each with room for an
+iron. It found six more problems that every gate above had passed:
+
+| Problem | Fix | With the old part |
+|---|---|---|
+| **The 4 riser end inserts could not be pressed in.** The deck covered half of the bore mouth, the outer hole is O3.4 | plain M3 nuts in slots, from below | red |
+| One hip horn screw a leg sat behind a 0.3 mm skin. This is the screw that failed on the bench on 2026-08-11; that relief stopped too early | relief goes through | red |
+| The other hip horn screws turned only 60 to 80 degrees a stroke with an L-key | 4 driver holes in the far wall | passed, at the limit |
+| No side gap: riser tabs to the trunk wall (0.02 mm a side), OLED tray legs to the shoulder plates (0.00), head hook to the lidar adapter (0.06) | 0.45 a side | red, 3 of 3 |
+| The E-stop block covers the 4 control pod screws | order: pod onto the riser on the bench, then the E-stop | red in the old order |
+| The battery touches the hip clips by 0.35 mm a side on the way out | swing the rear legs out 5 degrees | red with the legs straight down |
+
+The order and the tools: `docs/checklists/build-order.md`.
+
+`check_hole_breakout.py` had a bug of its own: it dropped a mirror or move at the first closing brace, so
+106 cuts in 10 parts (mostly the left ones) were measured in the wrong place. Fixed. The 43 openings it
+then reported were looked at one by one: 13 are the new nut slots and driver holes, the rest are twins of
+holes that were already accepted on the right side, screw heads that open into the servo pocket, and the
+far case screws of the thigh (79 to 85 percent of the head seat is backed). None needs a change.
+
 No gate covers strength, real plug sizes, or how a part really prints. `mate_audit` uses the R leg parts mirrored for the L legs.
 
 ## Should fix
@@ -104,7 +127,7 @@ A shoulder, a trunk and two shoulder plates are recorded as printed.
 3. ~~Look along the riser holes. Is there room for a driver? (4)~~
 4. Measure the servo: bay face to screw pilot. (screw length)
 
-Hold the prints of `shoulder`, `shoulder_sw1`, `coax`, `head_ear`, `l2_adapter` and `control_pod` until these are settled.
+~~Hold the prints of `shoulder`, `shoulder_sw1`, `coax`, `head_ear`, `l2_adapter` and `control_pod` until these are settled.~~ Reprint list: `docs/checklists/print-batch.md` 1c.
 
 ## Not checked
 

@@ -108,6 +108,7 @@ ARM_OUT_X0 = FEMUR_MID - YOKE_BOT_IN;        // 56.2 (femur floor bottom +0.2)
 ARM_OUT_X1 = ARM_OUT_X0 + ARM_THK;           // 60.2
 ARM_HALF_YZ = 16;
 HORN_SEAT_OUT = FEMUR_MID - (CASE_HW + CLR_POCKET);  // haa pocket wall, x 12.85
+HORN_DRIVER_D = 4.4;                         // 2 mm hex driver shaft O4 + 0.4
 BRIDGE_Z0  = 7.4;                            // femur disc sweep tops at 6.35; raised 0.5 after a corner graze at the sweep gate
 
 // ---------------------------------------------------------------------------
@@ -554,9 +555,23 @@ module coax_v6() {
                         cylinder(d1 = M3_CLEAR, d2 = M3_CLEAR + 3.0, h = 1.5);
                     translate([0, 0, HORN_SEAT_OUT - EPS])
                         cylinder(d = M3_CLEAR + 3.0,
-                                 h = YOKE_TOP_IN + ARM_THK + 2.2 - HORN_SEAT_OUT);
+                                 // 2.2 -> 3.2, 2026-12-25: the a=45 post is 3.27 deep and
+                                 // 2.2 stopped 0.3 short of open air. That skin kept the
+                                 // bench's top-left screw out after the first relief too.
+                                 h = YOKE_TOP_IN + ARM_THK + 3.2 - HORN_SEAT_OUT);
                 }
         }
+        // HORN-SCREW DRIVER HOLES (2026-12-25, assembly_check.py). The pocket is
+        // 25.7 deep in line with these screws, so no straight driver fits inside it,
+        // and a hex key turned only 60-80 deg a stroke. Four holes through the far
+        // wall let a 2 mm driver (or the long arm of the key) come in from outside,
+        // before the haa servo goes in. The low-Y/top hole runs into the vent window
+        // on purpose: apart, the two left a sliver of wall.
+        for (dy = [-1, 1], dz = [-1, 1]) hull()
+            for (drop = (dy < 0 && dz > 0) ? [0, 3] : [0])
+                translate([-17, HFE_Y + dy * HORN_BCD / 2 * cos(45),
+                           HFE_Z + dz * HORN_BCD / 2 * sin(45) - drop])
+                    rotate([0, 90, 0]) cylinder(d = HORN_DRIVER_D, h = 8);
         //
         // #226 option C: coax_hfe_bore() / coax_hfe_ear_channel() /
         // coax_hfe_fastener_neg() are GONE -- they existed only to make room

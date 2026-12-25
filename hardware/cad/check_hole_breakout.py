@@ -132,15 +132,6 @@ def _allow(label, reason, *coords):
 
 ALLOW = {}
 
-# ---- case_slot_grommet.scad -------------------------------------------------
-ALLOW.update(_allow(
-    "case_slot_grommet",
-    "zip-tie strain-relief tab hole (TAB_HOLE=3.4mm) in the TAB_T=1.6mm tab "
-    "-- L161-217; the hole is wider than the tab it's cut in, by design "
-    "(cable_clip.scad's own zip-tie-hole idiom).",
-    ("-5.0", "-49.8", "62.8"), ("5.0", "-49.8", "62.8"),
-))
-
 # ---- control_pod.scad --------------------------------------------------------
 ALLOW.update(_allow(
     "control_pod",
@@ -180,6 +171,7 @@ ALLOW.update(_allow(
     "D456 mount hole's own +-3mm Z-tolerance slot (MOUNT_SLOT): a hull() of "
     "2 cylinders at the slot's ends, each flagged individually -- L226-230.",
     ("137.1", "-47.2", "111.1"), ("139.9", "-47.2", "116.5"),
+    ("137.1", "47.2", "111.1"), ("139.9", "47.2", "116.5"),
 ))
 ALLOW.update(_allow(
     "head",
@@ -227,6 +219,14 @@ ALLOW.update(_allow(
     "seats on the deck around its own O2.3 hole. Gated by access_check.py.",
     *[(x, y, z) for x in ("-59.0", "47.3") for y in ("-50.4", "50.4", "-50.3", "50.3")
       for z in ("28.9", "29.0")],
+))
+
+ALLOW.update(_allow(
+    "riser_bay",
+    "slot for the glued M3 nut behind each shoulder screw (2026-12-25), pushed in "
+    "from below, so it is open at the bottom by design. The nut takes the pull on "
+    "the wall in front of it. assembly_check.py puts the nut in and turns it.",
+    *[(x, y, z) for x in ("-58.6", "58.6") for y in ("-40.0", "40.0") for z in ("60.4", "67.4")],
 ))
 
 # ---- spacer.scad ----------------------------------------------------------------
@@ -293,15 +293,6 @@ ALLOW.update(_allow(
 ))
 ALLOW.update(_allow(
     "coax_L",
-    "case-column M2 screw countersink (d1=4.6) + shank (M2_CLEAR) don't "
-    "share a Z base, same checker-limitation class as floor_plate/trunk -- "
-    "leg_v6_common.scad L294-301, called from pocket_platform_pos().",
-    ("-10.2", "22.2", "-8.3"), ("10.2", "22.2", "-8.3"),
-    ("-10.2", "23.2", "-32.8"), ("-10.2", "23.2", "-8.3"),
-    ("10.2", "23.2", "-32.8"), ("10.2", "23.2", "-8.3"),
-))
-ALLOW.update(_allow(
-    "coax_L",
     "zip anchor flanking the tunnel exit / HAA connector-bay, explicit "
     "through-hole starting inside an already-open void -- L586-603, "
     "605-638.",
@@ -314,12 +305,20 @@ ALLOW.update(_allow(
     "mirrored 2nd-dot cut -- L15-16.",
     ("12.0", "22.2", "-8.0"),
 ))
+_HORN_YZ = [(y, z) for y in ("6.7", "16.5") for z in ("-14.4", "-4.6")]
 ALLOW.update(_allow(
     "coax_L",
-    "horn-coupling M3 bolt clearance (horn_couple_neg, BCD r=7 about the "
-    "hfe axis) -- extensively analysed in this file's #7-fix (BAND_* "
-    "engagement bands, measured SF at these exact bolts) -- L343-350.",
-    ("16.1", "6.7", "-14.4"), ("16.1", "6.7", "-4.6"),
+    "hip horn screw shank and head relief. Both cutters run on into the roll servo "
+    "pocket, that is the open part. The arm itself is solid all round the shank and "
+    "under the head (72 rays, 2026-12-25); leg_v6/check_fit.py checks each hole.",
+    *[(x, y, z) for x in ("-16.1", "-12.9") for y, z in _HORN_YZ],
+))
+ALLOW.update(_allow(
+    "coax_L",
+    "O4.4 DRIVER holes for the hip horn screws (HORN_DRIVER_D, 2026-12-25), through "
+    "the far wall of the pocket. No screw seats in them. The top one opens into the "
+    "vent window on purpose. assembly_check.py puts a driver through each one.",
+    ("17.0", "6.7", "-7.6"), *[("17.0", y, z) for y, z in _HORN_YZ],
 ))
 
 # ---- leg_v6/coax_hfe_block.scad --------------------------------------------------
@@ -350,18 +349,23 @@ ALLOW.update(_allow(
     "face by design -- L14-22.",
     ("-62.7", "19.6", "1.0"),
 ))
+ALLOW.update(_allow(
+    "coax_hfe_block_L",
+    "mirror of the three coax_hfe_block entries above: tenon bolts, their head "
+    "counterbores, wheel-screw head counterbores.",
+    ("-46.4", "5.0", "11.7"), ("-46.4", "18.0", "11.7"),
+    ("-57.2", "5.0", "11.7"), ("-57.2", "18.0", "11.7"),
+    ("-61.4", "6.7", "-14.4"), ("-61.4", "6.7", "-4.6"),
+    ("-61.4", "16.5", "-14.4"), ("-61.4", "16.5", "-4.6"),
+))
 
 # ---- leg_v6/femur.scad (femur_L is femur.scad mirrored) --------------------------
 ALLOW.update(_allow(
     "femur_L",
-    "case-column M2 screw shank: passes through a ~1mm floor straight "
-    "into the STS servo pocket cavity (its intended destination), so the "
-    "ring reads the pocket's own open interior as a breakout -- uniform "
-    "across all 32 angles at every station (verified with a per-angle "
-    "probe), i.e. not an edge, a legitimate internal void -- "
-    "leg_v6_common.scad COL_PTS/sts_pocket_neg, femur.scad L11-12.",
-    ("8.3", "-10.2", "-23.2"), ("8.3", "10.2", "-23.2"),
-    ("32.8", "-10.2", "-23.2"), ("32.8", "10.2", "-23.2"),
+    "countersink of the far M2 case screws, at the edge of the ramped floor. "
+    "Measured 2026-12-25: 79 to 85 percent of the head seat has material behind it, "
+    "the shank is fully enclosed from 1.5 mm down.",
+    ("32.8", "-10.2", "26.6"), ("32.8", "10.2", "26.6"),
 ))
 ALLOW.update(_allow(
     "femur_L",
@@ -373,8 +377,7 @@ ALLOW.update(_allow(
     "femur_L",
     "zip anchor (zip_pair_neg), explicit through-hole per the LA-4 fix -- "
     "L284-294.",
-    ("44.0", "-5.0", "-27.6"), ("44.0", "5.0", "-27.6"),
-    ("52.0", "-5.0", "-27.6"), ("52.0", "5.0", "-27.6"),
+    ("44.0", "-5.0", "27.6"), ("44.0", "5.0", "27.6"),
 ))
 
 # ---- leg_v6/grommet_insert.scad --------------------------------------------------
@@ -441,6 +444,13 @@ ALLOW.update(_allow(
     ("39.0", "17.7", "0.0"),
 ))
 
+ALLOW.update(_allow(
+    "shoulder_plate_L",
+    "mirror of the shoulder_plate flange holes above.",
+    ("-27.0", "6.2", "41.4"), ("-27.0", "14.0", "41.4"),
+    ("-51.0", "6.2", "41.4"), ("-51.0", "14.0", "41.4"),
+))
+
 # ---- leg_v6/strap.scad -------------------------------------------------------------
 ALLOW.update(_allow(
     "strap",
@@ -450,13 +460,6 @@ ALLOW.update(_allow(
 ))
 
 # ---- leg_v6/tibia.scad (tibia_L is tibia.scad Z-mirrored) --------------------------
-ALLOW.update(_allow(
-    "tibia_L",
-    "case-column M2 screw shank into the STS servo pocket cavity, same "
-    "checker limitation as femur_L -- leg_v6_common.scad COL_PTS.",
-    ("8.3", "-10.2", "-23.2"), ("8.3", "10.2", "-23.2"),
-    ("32.8", "-10.2", "-23.2"), ("32.8", "10.2", "-23.2"),
-))
 ALLOW.update(_allow(
     "tibia_L",
     "side-wall vent window (stadium profile), same feature as femur_L.",
@@ -469,19 +472,18 @@ ALLOW.update(_allow(
     "('that side is the boss's exterior shoulder, not a cavity wall ... "
     "nothing breaks through') -- leg_v6_common.scad L428-472, called "
     "tibia.scad L152.",
-    ("31.0", "-15.6", "-25.2"), ("31.0", "15.6", "-25.2"),
+    ("31.0", "-15.6", "25.2"), ("31.0", "15.6", "25.2"),
 ))
 ALLOW.update(_allow(
     "tibia_L",
     "L/R identity marking dimple -- tibia.scad L149, tibia_L.scad L12-17.",
-    ("37.0", "-10.0", "-14.9"), ("39.0", "10.0", "13.9"),
+    ("37.0", "-10.0", "-14.9"),
 ))
 ALLOW.update(_allow(
     "tibia_L",
     "zip anchor (zip_pair_neg / the x62/84 through-hole convention), "
     "explicit through-holes along the blade -- L219-254.",
-    ("58.0", "-5.0", "-23.2"), ("58.0", "5.0", "-23.2"),
-    ("62.0", "0.0", "-23.2"), ("84.0", "0.0", "-23.2"),
+    ("84.0", "0.0", "23.2"),
 ))
 
 
@@ -520,14 +522,21 @@ def _tokenize(src):
 
 
 def parse_cuts(csg):
-    """World-space (x, y, z, r, h) for every cylinder on a difference's cut side."""
+    """World-space (x, y, z, r, h) for every cylinder on a difference's cut side.
+
+    2026-12-25: a transform now lasts exactly as long as its own braces. Before, any
+    closing brace dropped it, so in a mirrored part only the first cut was measured in
+    the right place: 106 cuts in 10 parts were read somewhere else.
+    """
     out, mat_stack, diff_depth = [], [np.eye(4)], []
     depth = 0
-    pending = None
+    pending = nxt = None
     child_idx = []
     for tok in _tokenize(csg):
         if tok == '{':
             depth += 1
+            mat_stack.append(mat_stack[-1] if nxt is None else nxt)
+            nxt = None
             child_idx.append(0)
             if pending == 'difference':
                 diff_depth.append(depth)
@@ -538,18 +547,17 @@ def parse_cuts(csg):
                 diff_depth.pop()
             depth -= 1
             child_idx.pop()
-            if mat_stack and len(mat_stack) > 1:
-                mat_stack.pop()
+            mat_stack.pop()
             continue
         if tok == ';':
-            pending = None
+            pending = nxt = None
             continue
         name = tok.split('(')[0].strip()
         if name == 'multmatrix':
             if child_idx:
                 child_idx[-1] += 1          # a transform IS one child of its parent
             nums = [float(v) for v in re.findall(r'-?\d+\.?\d*(?:e-?\d+)?', tok)]
-            mat_stack.append(mat_stack[-1] @ np.array(nums[:16]).reshape(4, 4))
+            nxt = mat_stack[-1] @ np.array(nums[:16]).reshape(4, 4)
             pending = name
             continue
         if name == 'difference':

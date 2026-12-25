@@ -101,6 +101,7 @@ EPS = 0.05;
 // ---- measured trunk mate (measure_trunk.py 2026-07-06) ----------------------
 WALL_TOP   = 29.0;    // side wall top plane
 WALL_IN    = 48.93;   // side wall inner faces +/-
+WALL_IN_LOW = 48.50;   // the same faces below z 28.9 (measured on trunk.stl)
 PLATEAU_Z  = 46.91;   // corner wedge plateau tabs
 TRUNK_END  = 63.5;    // trunk end planes = shoulder flange inner faces
 
@@ -132,8 +133,6 @@ function tab_x0(sx) = sx > 0 ? 32 : -48;
 function tab_l(sx)  = sx > 0 ? 13 : 16;
 
 // ---- hardware ----------------------------------------------------------------
-HEATSET_D  = 4.0;     // Ruthex M3 insert BORE (insert OD 4.6 — bore 4.0!)
-HEATSET_L  = 6.2;
 M3_CLEAR   = 3.4;
 
 // ---- fixture positions ---------------------------------------------------------
@@ -173,7 +172,8 @@ CRADLE_TIE = [[47.3, 50.35], [47.3, -50.35],         // case-cradle deck ties
 // horizontal bores at z 67.4 (1.0 pad wall below, 2.5 deck-top web above).
 // An earlier z-65-centered pad protruded 0.85 into the stack corners —
 // gate catch 2026-07-06.
-FLG_Y = [-40, 40];  FLG_Z = 67.4;                    // riser<->flange heat-sets
+FLG_Y = [-40, 40];  FLG_Z = 67.4;                    // riser<->flange screws
+NUT_AF = 5.7;  NUT_T = 2.7;  NUT_WALL = 3.4;          // M3 nut 5.5 x 2.4, + fit
 PAD_Z0 = 64.4; PAD_Z1 = 70.4;
 // CONTROL POD mount (control_pod.scad — E-stop + OLED in the rear pocket, hood
 // retired). The mezzanine stack sits 0.65 behind the 3.2 rear wall, so no INNER
@@ -241,7 +241,7 @@ module riser_bay() {
                 tab_gusset(sx, sy);
             // (head L2-column deck bosses RETIRED 2026-07-07 — the head moved
             //  fwd onto the neck bracket; this riser interface is orphaned.)
-            // riser<->flange heat-set pads (both end walls, inward)
+            // riser<->flange nut pads (both end walls, inward)
             for (sx = [-1, 1], fy = FLG_Y)
                 translate([min(sx * (OUT_X - WALL), sx * (OUT_X - WALL - 5)),
                            fy - 6, PAD_Z0])
@@ -272,6 +272,12 @@ module riser_bay() {
         }
         translate([OUT_X - WALL - EPS, -CABLE_WIN / 2, END_BOT - EPS])
             cube([WALL + 2 * EPS, CABLE_WIN, DECK_BOT - END_BOT + EPS]);
+        // The trunk wall is 0.43 thicker below z 28.9 (inner face y 48.50, not
+        // WALL_IN), so the tabs' lower ends had 0.02 a side, not CLR_TAB: printed
+        // parts would have jammed before the riser sat down (2026-12-25).
+        for (sy = [-1, 1])
+            translate([-OUT_X, sy > 0 ? WALL_IN_LOW - CLR_TAB : -WALL_IN, 26 - EPS])
+                cube([2 * OUT_X, WALL_IN - WALL_IN_LOW + CLR_TAB, 3]);
         // case-cradle deck ties (M2 clearance, up from below into the cradle
         // post-base M2 heat-sets — the 6mm cradle posts can't wall an M3 insert;
         // M2 has huge margin for the light cradle. fastener audit 2026-07-08)
@@ -286,17 +292,21 @@ module riser_bay() {
         // (SMA bulkheads RETIRED 2026-07-07 — WiFi antennas consolidated to
         //  the HEAD EARS: higher/clearer of the CF chassis = better range, one
         //  home instead of two. See head.scad STYLE SMA bores.)
-        // riser<->flange heat-set bores (axis x). Pressed from the PAD's
-        // INNER face (reachable from below, pre-mount) so screw tension
-        // seats the insert DEEPER — outer-face press was extraction-loaded
-        // (design-review fix). O3.4 continues to the outer face. M3x12.
+        // riser<->flange screws, M3x12 (axis x) into a plain M3 NUT, 2026-12-25.
+        // ~~Heat-sets pressed from the pad's INNER face (reachable from below, pre-mount)
+        // so screw tension seats the insert DEEPER.~~ They could not be pressed at all:
+        // the axis is 0.5 below the deck underside, so the deck covered the top half of
+        // the bore mouth, and the outer hole is O3.4 (assembly_check.py). The nut drops
+        // into a slot from below with a dab of glue; its flats stop it turning and it
+        // pulls against 3.4 of end wall. The slot opens upward as printed: no supports.
         for (sx = [-1, 1], fy = FLG_Y) {
-            translate([sx * (OUT_X - WALL - 5 - EPS), fy, FLG_Z])
-                rotate([0, sx * 90, 0])
-                    cylinder(d = HEATSET_D, h = HEATSET_L + EPS);
             translate([sx * (OUT_X + EPS), fy, FLG_Z])
                 rotate([0, -sx * 90, 0])
                     cylinder(d = M3_CLEAR, h = 8.2 + 2 * EPS);
+            hull() for (dz = [0, PAD_Z0 - FLG_Z - 4])
+                translate([sx * (OUT_X - NUT_WALL - NUT_T / 2), fy, FLG_Z + dz])
+                    rotate([0, 90, 0])      // $fn 6: corners up/down, flats to +-y
+                        cylinder(d = NUT_AF / cos(30), h = NUT_T, $fn = 6, center = true);
         }
         // (HEAD D456 camera-register bore row + USB-C grommet RETIRED
         //  2026-07-07 — the head moved fwd onto the neck bracket; the USB-C now

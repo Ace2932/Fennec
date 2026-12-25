@@ -112,7 +112,7 @@ riser is never structural, so it lifts off with the robot standing.
 **Body stack (bottom-up).** belly battery pocket (bolts under the shell) →
 STOCK bottom shell (kept; reprint in PA6-CF later if the stock print proves soft) → shoulders ×2 (same part) → riser bay (seats on the wall-top rails
 z 29 + corner plateau tabs; **4× M3×12 horizontal through the shoulder
-flanges into riser heat-sets** — the imagined "shell bosses" don't exist,
+flanges into ~~riser heat-sets~~ nuts in the riser (2026-12-25)** — the imagined "shell bosses" don't exist,
 mesh-measured 2026-07-06, `hardware/cad/chassis/README.md`) → the Jetson
 rides the case cradle on the riser top; the single head unit (D456 face + L2
 crown + ears) bolts to the neck_bracket via 4 nylon M3 breakaway (#42) —

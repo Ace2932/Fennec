@@ -250,6 +250,14 @@ jobs:
         working-directory: hardware/cad
         run: python mate_audit.py --check
 
+      - name: Assembly gate
+        # mate_audit checks the finished robot. This one builds it: each part comes
+        # in along a path past what is already there, and each screw needs a tool
+        # that turns. Four riser inserts that nothing could press in passed all of
+        # the gates above (2026-12-25).
+        working-directory: hardware/cad
+        run: python assembly_check.py
+
       - name: EAR_SECTORS still bounds the shipped mesh (#396)
         # This ran ONLY from build_all.sh, which no workflow invokes -- same
         # hole as the mesh-health step below: a gate wired into build_all.sh
