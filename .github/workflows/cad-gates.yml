@@ -225,6 +225,13 @@ jobs:
         working-directory: hardware/cad/chassis
         run: python check_fit.py
 
+      - name: Chassis access gate
+        # check_fit asks whether parts overlap; this asks whether they can be put
+        # together: driver to every head/ear/riser/pod/cradle screw, screw length
+        # vs bore, and a path for the L2 and Jetson cables.
+        working-directory: hardware/cad/chassis
+        run: python access_check.py
+
       - name: EAR_SECTORS still bounds the shipped mesh (#396)
         # This ran ONLY from build_all.sh, which no workflow invokes -- same
         # hole as the mesh-health step below: a gate wired into build_all.sh
@@ -273,7 +280,7 @@ jobs:
           python ../mesh_health.py head.stl head_ear.stl head_ear_L.stl \
             l2_adapter.stl control_pod.stl jetson_case_mount.stl \
             jetson_clamp_bar.stl oled_tray.stl neck_bracket.stl \
-            case_slot_grommet.stl lead_notch_grommet.stl skid_rail.stl \
+            lead_notch_grommet.stl skid_rail.stl \
             riser_bay.stl spacer.stl battery_pocket.stl floor_plate.stl
 
   stl-freshness:

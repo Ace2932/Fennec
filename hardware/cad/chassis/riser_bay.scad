@@ -65,8 +65,25 @@
 //     the cut now matches these bounds exactly. Clear of the -y register
 //     tab (x-48..-32, gap 2mm) + the cradle -y deck ties (x47.3/-59.0, x
 //     outside the slot's -30..30 span).
+//     ^ REPLACED 2026-12-25 by CASE_BAYS. That slot lay UNDER the case: the
+//     case side is at y-46.95, so only y-49..-46.95 = 2.05 mm was open. Now 3
+//     bays, open to the outside through the deck edge AND the skirt (z52 up):
+//     a cable comes down the flank and turns in under the deck, laid in from
+//     the side, so no plug has to pass. The 3 mm ribs between bays tie the
+//     deck edge to the skirt and are the zip-tie anchors (this replaces
+//     case_slot_grommet's tab; spiral wrap covers the edges).
+//   CABLE_WIN: front end wall, y+-10, open from the wall's bottom edge up to
+//     the deck (2026-12-25). The L2 + D456 cables come from the front C-box
+//     over the shoulder flange (its centre top is z57.55) into the bay: lay
+//     them over the flange, then lower the riser onto them. No plug has to
+//     pass; an RJ45 (11.7 x 8, 14.2 diagonal) does not fit the flange's O12
+//     grommets.
 //   Cradle deck ties 4x O3.4 at (47.3/-59.0, +/-50.35): M3 up from below
 //     into the cradle post-base heat-sets.
+//     (M2x8 / O2.3 since 2026-07-08.) 2026-12-25: the O3.8 heads ran 0.45 mm
+//     into the skirt and 0.75 mm into the rear end wall -> TIE_RELIEF. And
+//     8 - 4.0 deck = 4.0 of screw met a 4.0 deep bore: zero spare -> a 0.5
+//     mm pad (TIE_PAD) under the deck there.
 // Wall fixtures: riser<->flange pads (both ends, y +/-40, bores z 67.4). Vent
 //   slots both sides, z 52..66. (The HEAD front-wall camera register + USB-C
 //   grommet that lived here are RETIRED — see HEAD MOUNT above.)
@@ -109,6 +126,10 @@ CLR_TAB    = 0.45;    // register-tab clearance (leg_v6 drop-in doctrine)
 // pads). Above 63.9 there is no stack to hit.
 GUSS_Z0    = 64.4;    // taper foot (0.5 above the 63.9 mezzanine cap)
 GUSS_G     = 3.5;     // inboard reach at the deck underside — 45 deg over the rise
+// Tab x span. Rear -48..-32. Front was 32..48; 32..45 since 2026-12-25: its end
+// stood in the driver path of the front cradle ties (x47.3).
+function tab_x0(sx) = sx > 0 ? 32 : -48;
+function tab_l(sx)  = sx > 0 ? 13 : 16;
 
 // ---- hardware ----------------------------------------------------------------
 HEATSET_D  = 4.0;     // Ruthex M3 insert BORE (insert OD 4.6 — bore 4.0!)
@@ -123,7 +144,8 @@ M3_CLEAR   = 3.4;
 // Kept commented for the reused-geometry knowledge.
 // MAST_BX = [54, 59.0];  MAST_BY = [-14, 14];  // HEAD L2-column base
 // L2_DROP = [53.5, 0];                          // head cable-bore drop
-CASE_SLOT = [-30, 30, -49, -40]; // case -Y-FLANK cable drop (#38), RE-SIZED
+// CASE_SLOT RETIRED 2026-12-25 -> CASE_BAYS. Kept commented for its reasons:
+// CASE_SLOT = [-30, 30, -49, -40]; // case -Y-FLANK cable drop (#38), RE-SIZED
                                   // 2026-07-10 (see banner above): 9mm wide
                                   // (was 4.5, too narrow for the cable bundle),
                                   // outer edge -49 keeps a 6mm solid rim to the
@@ -135,6 +157,14 @@ CASE_SLOT = [-30, 30, -49, -40]; // case -Y-FLANK cable drop (#38), RE-SIZED
 // SMA bulkheads RETIRED 2026-07-07 — WiFi MIMO antennas consolidated to the
 // head ears (higher, clear of the CF chassis). Kept commented for reference.
 // SMA  = [[57, 40], [57, -40]];  // O6.5, front strip, 80 apart (MIMO)
+CASE_BAYS  = [[-30, -12], [-9, 9], [12, 30]];  // x spans; 18 wide = a plain
+                                  // bridge when printed deck-down (<20)
+CASE_BAY_Y = -44;                 // inner edge: 3 mm under the case, so the
+                                  // cable has room to turn into y-45..-51.8
+CASE_BAY_Z = 52;                  // sill = bottom of the upper vent row
+CABLE_WIN  = 20;                  // y width
+TIE_RELIEF = 4.2;                 // O3.8 M2 socket head + 0.2 a side
+TIE_PAD    = 0.5;
 CRADLE_TIE = [[47.3, 50.35], [47.3, -50.35],         // case-cradle deck ties
               [-59.0, 50.35], [-59.0, -50.35]];      // M3 up from below into
                                                      // the cradle post bases
@@ -170,25 +200,19 @@ VENT_Z = [[52, 14], [33, 12]];  // [z0, height] — upper row at logic level,
 //  head L2-column deck-boss interface was retired 2026-07-07; the modules were
 //  never called and BOSS_H was used only by them.)
 // Register-tab root gusset — 45 deg triangular brace on the tab's INBOARD face,
-// running the tab's full 16 mm length. Widest under the deck, tapering to nothing
+// running the tab's full length (16 rear, 13 front). Widest under the deck, tapering to nothing
 // at GUSS_Z0, so in print space (deck on the bed) it NARROWS as the print rises:
 // self-supporting, no overhang, no supports added.
 module tab_gusset(sx, sy) {
     y_in = sy * (WALL_IN - CLR_TAB - 2.4);          // tab INNER face
     hull() {
         // full reach, fused into the deck underside
-        translate([sx * 40 - 8, min(y_in, y_in - sy * GUSS_G), DECK_BOT - EPS])
-            cube([16, GUSS_G, 2 * EPS]);
+        translate([tab_x0(sx), min(y_in, y_in - sy * GUSS_G), DECK_BOT - EPS])
+            cube([tab_l(sx), GUSS_G, 2 * EPS]);
         // taper foot, back at the tab face
-        translate([sx * 40 - 8, min(y_in, y_in - sy * EPS), GUSS_Z0])
-            cube([16, EPS, EPS]);
+        translate([tab_x0(sx), min(y_in, y_in - sy * EPS), GUSS_Z0])
+            cube([tab_l(sx), EPS, EPS]);
     }
-}
-
-module rounded_slot(x0, x1, y0, y1, r) {
-    hull() for (px = [x0 + r, x1 - r], py = [y0 + r, y1 - r])
-        translate([px, py, DECK_BOT - EPS])
-            cylinder(r = r, h = DECK_T + 2 * EPS);
 }
 
 module riser_bay() {
@@ -208,10 +232,10 @@ module riser_bay() {
             // register tabs hanging from the deck, INSIDE the wall inner
             // faces (0.45 clearance); 2.4 thick — 1.1 clear of the stack
             for (sx = [-1, 1], sy = [-1, 1])
-                translate([sx * 40 - 8,
+                translate([tab_x0(sx),
                            min(sy * (WALL_IN - CLR_TAB), sy * (WALL_IN - CLR_TAB - 2.4)),
                            26])
-                    cube([16, 2.4, DECK_BOT - 26 + EPS]);
+                    cube([tab_l(sx), 2.4, DECK_BOT - 26 + EPS]);
             // root gussets for those tabs (see GUSS_* above)
             for (sx = [-1, 1], sy = [-1, 1])
                 tab_gusset(sx, sy);
@@ -223,6 +247,10 @@ module riser_bay() {
                            fy - 6, PAD_Z0])
                     cube([5, 12, PAD_Z1 - PAD_Z0]);
             // (HEAD camera-register strip RETIRED 2026-07-07 — see above.)
+            // cradle-tie seat pads (see header)
+            for (t = CRADLE_TIE)
+                translate([t[0], t[1], DECK_BOT - TIE_PAD])
+                    cylinder(d = TIE_RELIEF, h = TIE_PAD + EPS);
             // CONTROL-POD mount pad: central block on the REAR wall protruding
             // OUTWARD into the clear central pocket (to POD_BOSS_X). Holds the 4
             // pod heat-sets. y±13 (clears the rear shoulders at y15); z57..69
@@ -234,13 +262,27 @@ module riser_bay() {
         // deck through-features
         // (head L2-column deck bores + the L2 cable drop RETIRED 2026-07-07 —
         //  the L2 pigtail now drops the neck cable slot -> shoulder C-box.)
-        rounded_slot(CASE_SLOT[0], CASE_SLOT[1], CASE_SLOT[2], CASE_SLOT[3], 2.0);
+        for (b = CASE_BAYS) {
+            translate([b[0], -OUT_Y - EPS, CASE_BAY_Z])
+                cube([b[1] - b[0], OUT_Y + CASE_BAY_Y + EPS, DECK_TOP - CASE_BAY_Z + EPS]);
+            // sill chamfer, both faces (cables rest here)
+            for (y = [-OUT_Y, -OUT_Y + WALL])
+                translate([b[0], y, CASE_BAY_Z]) rotate([45, 0, 0])
+                    translate([0, -0.7, -0.7]) cube([b[1] - b[0], 1.4, 1.4]);
+        }
+        translate([OUT_X - WALL - EPS, -CABLE_WIN / 2, END_BOT - EPS])
+            cube([WALL + 2 * EPS, CABLE_WIN, DECK_BOT - END_BOT + EPS]);
         // case-cradle deck ties (M2 clearance, up from below into the cradle
         // post-base M2 heat-sets — the 6mm cradle posts can't wall an M3 insert;
         // M2 has huge margin for the light cradle. fastener audit 2026-07-08)
         for (t = CRADLE_TIE)
-            translate([t[0], t[1], DECK_BOT - EPS])
-                cylinder(d = 2.3, h = DECK_T + 2 * EPS);
+            translate([t[0], t[1], DECK_BOT - TIE_PAD - EPS])
+                cylinder(d = 2.3, h = DECK_T + TIE_PAD + 2 * EPS);
+        // room for the tie heads and their driver, straight up from below:
+        // a groove 0.65 deep in the skirt (+0.95 in the rear end wall) of 3.2
+        for (t = CRADLE_TIE)
+            translate([t[0], t[1], SKIRT_BOT - EPS])
+                cylinder(d = TIE_RELIEF, h = DECK_BOT - TIE_PAD - SKIRT_BOT + EPS);
         // (SMA bulkheads RETIRED 2026-07-07 — WiFi antennas consolidated to
         //  the HEAD EARS: higher/clearer of the CF chassis = better range, one
         //  home instead of two. See head.scad STYLE SMA bores.)
@@ -270,8 +312,9 @@ module riser_bay() {
             cylinder(d = 10, h = (-OUT_X + WALL) - POD_BOSS_X + 5);   // Ø10 at z63.5
                                                  // (0.5 off the pad z58/69 edges — no tangent)
         // vent slots (both side skirts, two rows)
+        // (upper row only on +y: on -y the CASE_BAYS open that band)
         for (sy = [-1, 1], i = [0 : VENT_N - 1], v = VENT_Z)
-            translate([VENT_X0 + i * VENT_PITCH - 1.5,
+            if (sy > 0 || v[0] < CASE_BAY_Z) translate([VENT_X0 + i * VENT_PITCH - 1.5,
                        sy * (OUT_Y - WALL / 2) - (WALL / 2 + EPS), v[0]])
                 cube([3, WALL + 2 * EPS, v[1]]);
         // end-plane guard: nothing may protrude past x +/-63.35 — the

@@ -16,7 +16,8 @@ $fn = 32; EPS = 0.05; M2_CLEAR = 2.3;
 FRONT_PXC = 47.3; REAR_PXC = -59.0;   // upright x centres (this side)
 POST_YC = 50.35;                       // upright y centre (bolt)
 HY = 41.45;                            // corner-column y (bearing) — |y| for +y side
-CORNER_Z = 102.8; BAR_T = 4;
+CORNER_Z = 102.8;
+BAR_T = 4.5;   // was 4.0: an M2x8 then reached 4.0 into a 4.0 deep bore, zero spare
 
 module jetson_clamp_bar() {
     difference() {

@@ -35,7 +35,7 @@ MY=np.diag([1.,-1,1,1]); HFA,HLAT,HZ=141.2,39.05,38.05
 def place(haa=0,hfe=40,kfe=80,rear='yaw'):
     P=[]
     add=lambda n,f,M=np.eye(4):P.append((n,str(f),M))
-    for n in 'trunk riser_bay battery_pocket floor_plate head head_ear head_ear_L neck_bracket control_pod jetson_case_mount l2_adapter oled_tray case_slot_grommet jetson_clamp_bar'.split(): add(n,CH+n+'.stl')
+    for n in 'trunk riser_bay battery_pocket floor_plate head head_ear head_ear_L neck_bracket control_pod jetson_case_mount l2_adapter oled_tray jetson_clamp_bar'.split(): add(n,CH+n+'.stl')
     add('jetson_clamp_bar_-y',CH+'jetson_clamp_bar.stl',MY)
     add('power_board',CH+'power_board_model.stl')
     b=trimesh.load(CH+'jetson_case_ref.stl').bounds;c=b.mean(0)
