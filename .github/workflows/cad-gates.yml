@@ -45,6 +45,11 @@ on:
       - 'sim/nova_mjx/nova.xml'
       - 'sim/nova_mjx/build_mjcf.py'
       - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope_table.py'
+      # hfe_envelope.frame_check() and mate_audit.py run the real leg chain and gaits.
+      - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/kinematics/leg_ik.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/gait/**'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/choreo/stand.py'
       # occlusion_ear.py --check (chassis-gates) reads this file's EAR_SECTORS
       # by path -- see occlusion_ear.py:33-38. Same lesson as the two entries
       # above: narrowed to the one file that's the actual dependency, not the
@@ -92,6 +97,11 @@ on:
       - 'sim/nova_mjx/nova.xml'
       - 'sim/nova_mjx/build_mjcf.py'
       - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope_table.py'
+      # hfe_envelope.frame_check() and mate_audit.py run the real leg chain and gaits.
+      - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/kinematics/leg_ik.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/gait/**'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/choreo/stand.py'
       - 'ros2_ws/src/nova_ops/nova_ops/lidar_selffilter/mask.py'
       # #416: see the matching comment in the pull_request paths above.
       - 'hardware/pcb-mods/tools/check_length_match.py'
@@ -231,6 +241,14 @@ jobs:
         # vs bore, and a path for the L2 and Jetson cables.
         working-directory: hardware/cad/chassis
         run: python access_check.py
+
+      - name: Whole-robot mate gate
+        # Every shipped part at its mate, every pair, exact solids, standing and
+        # over the trot and crawl, with the joint screw heads as bodies. The fit
+        # gates above check the pairs someone thought of; the 2026-12-25 review
+        # found nine blockers in the pairs nobody did, all with green gates.
+        working-directory: hardware/cad
+        run: python mate_audit.py --check
 
       - name: EAR_SECTORS still bounds the shipped mesh (#396)
         # This ran ONLY from build_all.sh, which no workflow invokes -- same

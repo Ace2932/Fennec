@@ -1,11 +1,15 @@
-"""Whole robot, every shipped part at its mate: all-pairs overlap, and hip fold against the shoulder.
+"""Whole robot, every shipped part at its mate: all-pairs overlap, standing and over the gaits.
 
-Analysis tool, not a CI gate: it reports, it does not judge. Press fits and the servo discs
-(servo.stl is thicker than the calipered servo) show up as small overlaps by design.
-Run from anywhere:  .venv/bin/python hardware/cad/mate_audit.py
+GATE (--check): exact solids, so nothing depends on where a sample point fell, and no part
+pair is left out. Every overlap must be in KNOWN, with a size limit and a reason. A new pair,
+a known one that grew, or a KNOWN row that no longer matches anything all fail: the shoulder
+feet stood in the trunk ribs for months behind an exclusion that nobody read again.
+It does not see access (chassis/access_check.py), nor parts that touch without overlapping.
+Run:       python mate_audit.py [--check]          # without --check: report + fold limit
+Sabotage:  python mate_audit.py --check --from DIR # STLs in DIR replace the shipped ones
 Findings of 2026-12-25: docs/cad-review-2026-12-25.md
 """
-import functools, itertools, os, pathlib, sys
+import functools, itertools, multiprocessing, os, pathlib, re, sys
 import numpy as np, trimesh, manifold3d as m3
 os.chdir(pathlib.Path(__file__).resolve().parent)
 sys.path.insert(0, '.')
@@ -13,8 +17,43 @@ from cad_assets import asset
 from trimesh.transformations import translation_matrix as T, rotation_matrix as RM
 R=lambda d,a,p=None: RM(np.radians(d),a,p)
 CH='chassis/';LG='leg_v6/'
+ALT=pathlib.Path(sys.argv[sys.argv.index('--from')+1]) if '--from' in sys.argv else None
+assert ALT is None or list(ALT.glob('*.stl')), '--from: no STL in %s'%ALT
+# SCREW HEADS as bodies (2026-12-25). They are in no STL, so no overlap check saw them: 16 of
+# them stood inside the hip roll servos. host part -> [(kind, points toward, seats)] in the
+# host's own frame. Kinds: C socket cap 5.5x3, B button 5.7x1.65, K countersunk 90 deg (ISO
+# 4762 / 7380 / 10642, M3). check() also pulls every head 0.3 into its host and wants material
+# there, so a bolt that moves in the .scad and not here fails instead of passing in thin air.
+_bcd=lambda f,r=7.0: [f(r*c,r*d) for c in(.7071,-.7071) for d in(.7071,-.7071)]
+def _trunk_screws():
+    s=open(LG+'shoulder.scad').read()
+    g=lambda n: eval(re.search(r'^%s\s*=\s*(\[.*?\]);'%n,s,re.M).group(1))
+    return g('TRUNK_SCREWS')+[g('RISER_SCREW')]
+HEADS={
+ 'knee_arm':[('B',(0,0,1),_bcd(lambda a,b:(47.9+a,b,4.0))),('C',(0,0,1),[(x,y,2.2) for x in(6,16) for y in(-8,8)])],
+ 'femur':[('B',(0,0,-1),_bcd(lambda a,b:(106.9+a,b,-24.2)))],
+ 'coax':[('K',(-1,0,0),_bcd(lambda a,b:(13.3,11.6+a,-9.5+b)))],
+ 'hfe_block':[('B',(1,0,0),_bcd(lambda a,b:(58.0,11.6+a,-9.5+b))),('C',(1,0,0),[(57.2,y,11.7) for y in(5,18)])],
+ 'plate':[('B',(0,1,0),_bcd(lambda a,b:(39.05+a,21.75,b))),('C',(0,0,1),[(x,y,42.9) for x in(27,51) for y in(6.2,14)])],
+ 'shoulder':[('C',(0,1,0),[(k*x,-73.7,z) for k in(1,-1) for x,z in _trunk_screws()]),
+             ('C',(0,-1,0),[q for k in(1,-1) for q in _bcd(lambda a,b:(k*39.05+a,-30.35,b))])],
+}
+def heads(host,pull=0.,mirror=False):
+    out=[]
+    for kind,u,seats in HEADS[host]:
+        d,h={'C':(5.5,3.),'B':(5.7,1.65),'K':(5.5,1.25)}[kind]
+        c=m3.Manifold.cylinder(h,d/2,d/2,32) if kind!='K' else m3.Manifold.cylinder(h,2.75,1.5,32).mirror([0,0,1])
+        A=trimesh.geometry.align_vectors([0,0,1],u)
+        out+=[c.transform((T(np.array(q)-pull*np.array(u))@A)[:3]) for q in seats]
+    return [o.mirror([1,0,0]) for o in out] if mirror else out
+# cable clip corner in its host's frame; the clip's tie holes land on the zip pair 9 further in x
+CLIPS={'femur':(75,0,-26.6),'tibia':(49,0,-22.2)}
 @functools.lru_cache(None)
 def solid(path):
+    if path.startswith('heads:'):
+        return m3.Manifold.batch_boolean(heads(path[6:].rstrip('-'),mirror=path[-1]=='-'),m3.OpType.Add)
+    if ALT and (ALT/pathlib.Path(path).name).exists():
+        path=str(ALT/pathlib.Path(path).name); print('   (using %s)'%path)
     m=trimesh.load(path); m.merge_vertices(digits_vertex=5)
     def mk(mm):
         me=m3.Mesh(np.asarray(mm.vertices,np.float32),np.asarray(mm.faces,np.uint32)); me.merge(); return m3.Manifold(me)
@@ -51,6 +90,7 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
         S=np.array([[0,end,0,end*HFA],[1,0,0,0],[0,0,1,HZ],[0,0,0,1.]])
         add('shoulder_'+e,LG+('shoulder_sw1.stl' if end>0 else 'shoulder.stl'),S)
         add('plate_R_'+e,LG+'shoulder_plate.stl',S);add('plate_L_'+e,LG+'shoulder_plate_L.stl',S)
+        add('screws_plate_R_'+e,'heads:plate',S);add('screws_plate_L_'+e,'heads:plate-',S);add('screws_shoulder_'+e,'heads:shoulder',S)
         add('lead_grommet_'+e,CH+'lead_notch_grommet.stl',S)
     Mf=T([33.8,11.6,-9.5])@R(180,[0,0,1])@R(90,[0,1,0])
     sv=T([-12.5,0,0]); flip=R(180,[0,0,1])
@@ -62,6 +102,10 @@ def place(haa=0,hfe=40,kfe=80,rear='yaw'):
      ('femur',LG+'femur_R.stl',H),('servo_hfe',asset('servo.stl'),H@flip@sv),
      ('knee_arm',LG+'knee_arm.stl',H@T([59,0,17.75])),
      ('tibia',LG+'tibia_R.stl',K),('servo_kfe',asset('servo.stl'),K@flip@sv),
+     ('screws_coax','heads:coax',np.eye(4)),('screws_hfe_block','heads:hfe_block',np.eye(4)),
+     ('screws_femur','heads:femur',H),('screws_knee_arm','heads:knee_arm',H@T([59,0,17.75])),
+     ('clip_femur',LG+'cable_clip.stl',H@T(CLIPS['femur'])@R(180,[1,0,0])),
+     ('clip_tibia',LG+'cable_clip.stl',K@T(CLIPS['tibia'])@R(180,[1,0,0])),
      ('strap_tib',LG+'strap.stl',K@T([31,0,17.9])),
      ('strap_coax',LG+'strap.stl',T([0,-18.55,-31])@R(90,[1,0,0])@R(90,[0,0,1])),
      ('knee_bumper',LG+'knee_bumper.stl',K),
@@ -91,7 +135,85 @@ def pairs(S,minvol=0.5,gap=None):
         if gap: 
             near.append((a,b,A.min_gap(B,gap) if v<=minvol else -1))
     return sorted(hits,reverse=True),near
+# (part, part, largest overlap in mm3, why it is there). Regex, full match, either order.
+KNOWN=[
+ (r'.*:tibia',r'.*:knee_bumper',200,'TPU squeeze fit on the blade'),
+ (r'plate_.*',r'.*:servo_haa',140,'servo.stl disc is 0.6 thicker than the calipered servo'),
+ (r'.*:knee_arm',r'.*:servo_kfe',135,'same disc'),
+ (r'.*:coax',r'.*:servo_hfe',135,'same disc; it is lobed, so 118 to 129 with the angle'),
+ (r'shoulder_.',r'lead_grommet_.',56,'TPU grommet clipped on the notch'),
+ (r'trunk',r'power_board',175,'rear corner slabs: board corners are trimmed by hand, chassis/check_fit.py'),
+ (r'trunk',r'floor_plate',1.5,'plate edge on the floor fillet'),
+]
+def judge(hits,used):
+    """-> the hits that no KNOWN row covers"""
+    bad=[]
+    for v,a,b,box in hits:
+        k=[i for i,(x,y,_,_) in enumerate(KNOWN) if any(re.fullmatch(x,p) and re.fullmatch(y,q) for p,q in((a,b),(b,a)))]
+        used.update(k)
+        if not any(v<=KNOWN[i][2] for i in k): bad.append((v,a,b,box))
+    return bad
+def gait_poses(leg,n=12):
+    """one leg's (haa, hfe, kfe) in place()'s signs: n phases of the trot and of the crawl, and the
+    trot's deepest fold with the hip rolled in and out. From the gait code, not retyped."""
+    src=pathlib.Path(__file__).resolve().parents[2]/'ros2_ws'/'src'
+    sys.path[:0]=[str(src/'nova_ops'),str(src/'nova_locomotion')]
+    from nova_locomotion.gait import crawl, trot
+    from nova_locomotion.kinematics.leg_ik import KNEE_FORWARD, LEG_SIDE, LegParams, solve_side
+    out=[]
+    for g,par in((trot,trot.TrotParams()),(crawl,crawl.CrawlParams())):
+        for i in range(n):
+            t=np.degrees(solve_side(LEG_SIDE[leg],g.all_feet(i/n,par)[leg],LegParams(),KNEE_FORWARD[leg]))
+            assert t[2]<0, 'a knee bends forward: place() assumes backward'
+            out.append((-t[0],t[1],-t[2]))
+    deep=max(out,key=lambda q:q[1])
+    return out+[(h,)+deep[1:] for h in(10,-20)]+[(0,0,5),(0,0,60),(0,0,109)]     # + = inboard; knee range
+NAME={'F+y':'FL','F-y':'FR','R+y':'RL','R-y':'RR'}
+def walk(corner):
+    """one leg over the gait poses, against itself and every part that is not a leg"""
+    fixed=put([p for p in place() if ':' not in p[0]]); hits=[]; n=0
+    for q in gait_poses(NAME[corner]):
+        leg=put([p for p in place(*q) if p[0].startswith(corner+':')])
+        n+=len(leg)*(len(leg)-1)//2; hits+=pairs(leg,.2)[0]
+        for m in leg:
+            for f in fixed:
+                n+=1; hits+=pairs([f,m],.2)[0]
+    return corner,n,hits
+def seats():
+    """every head: free where it sits, material 0.3 further in -> list of the ones that are not"""
+    bad=[]; n=0
+    for host,f in dict(knee_arm='knee_arm',femur='femur_R',coax='coax_R',hfe_block='coax_hfe_block',plate='shoulder_plate',shoulder='shoulder').items():
+        H=solid(LG+f+'.stl')
+        for i,(a,b) in enumerate(zip(heads(host),heads(host,.3))):
+            n+=1; inside,under=(a^H).volume(),(b^H).volume()
+            if inside>.2 or under<1: bad.append('%s head %d: %.1f mm3 inside its part, %.1f under it'%(host,i,inside,under))
+    print(n,'screw heads,',len(bad),'without a seat')
+    ties=[m3.Manifold.cylinder(14,1.3,1.3,24).translate([9,y,-10]) for y in(5,-5)]
+    for host,q in CLIPS.items():
+        H=solid(LG+host+'_R.stl'); at=lambda s,d=0:s.transform((T(np.array(q)+[0,0,d])@R(180,[1,0,0]))[:3])
+        area=(at(solid(LG+'cable_clip.stl'),.3)^H).volume()/.3; stuck=sum((at(t)^H).volume() for t in ties)
+        print('cable clip on %s x%d: %.0f mm2 of 288 on the part, tie holes %s'%(host,q[0]+9,area,'open' if stuck<.2 else 'BLOCKED'))
+        if area<60 or stuck>.2: bad.append('cable clip on %s does not sit or its tie does not pass'%host)
+    return bad
+def check():
+    S=put(place()); used=set(); hits,_=pairs(S)
+    print(len(S),'parts,',len(S)*(len(S)-1)//2,'pairs standing;',len(hits),'overlap')
+    bad=judge(hits,used)
+    # spawn: manifold's threads are running by now, and a fork (Linux default) can hang on them
+    with multiprocessing.get_context('spawn').Pool(4) as pool:
+        for c,n,h in pool.map(walk,NAME):
+            b=judge(h,used); print(' ',c,len(gait_poses(NAME[c])),'gait poses,',n,'pairs:',len(b),'not known')
+            worst={}
+            for x in b: worst[x[1:3]]=max(worst.get(x[1:3],x),x)
+            bad+=worst.values()
+    for x in bad: print('FAIL %8.1f mm3  %s | %s  %s'%tuple(x))
+    noseat=seats()
+    for x in noseat: print('FAIL',x)
+    stale=[KNOWN[i] for i in range(len(KNOWN)) if i not in used]
+    for k in stale: print('FAIL KNOWN row matches nothing, delete it: %s | %s'%k[:2])
+    print('==','FAIL' if bad or stale or noseat else 'PASS'); sys.exit(bool(bad or stale or noseat))
 if __name__=='__main__':
+    if '--check' in sys.argv: check()
     S=put(place()); print(len(S),'parts placed')
     for x in pairs(S)[0]: print('%8.1f mm3  %s | %s  %s'%x)
     fixed=[s for n,s,_ in put([p for p in place() if p[0] in('shoulder_F','plate_R_F','plate_L_F','trunk')])]

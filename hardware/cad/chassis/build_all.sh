@@ -54,5 +54,6 @@ $PY ../mesh_health.py trunk.stl || echo "KNOWN EXCEPTION (see build_all.sh comme
 
 $PY check_fit.py
 $PY access_check.py                         # drivers reach, screws do not bottom, cables get out
+$PY ../mate_audit.py --check                # whole robot, every pair, standing and walking
 echo "chassis gate clean — now re-gate leg_v6 (shoulder rev):"
 (cd ../leg_v6 && $PY check_fit.py --sweep)

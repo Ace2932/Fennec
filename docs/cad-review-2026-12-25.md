@@ -38,6 +38,35 @@ Also done: cradle screw heads, pod column, knee bumper, screws that bottomed, vi
 
 **Still open:** servo case screw length, clamp bar gap, real plug sizes (all need a caliper), and the list under "Not finished".
 
+## Does a gate catch each one now?
+
+All gates were green while the 9 blockers were in the CAD. So each gate below was run again with the **old part** (`0919a29`) put back, one part at a time, and had to fail on that fault. All of them run in CI.
+
+`mate_audit.py --check` is new as a gate (before, it only printed). It places every part, tests every pair with exact solids, standing and over the trot and crawl, with the leg joint screw heads as bodies (44 different seats, each checked for a seat under it). Overlaps that are meant to be there are listed in `KNOWN` with a limit and a reason; a new one, a bigger one, or a row that no longer matches fails.
+
+| Issue | Gate | With the old part |
+|---|---|---|
+| 1 thigh on shoulder | `leg_fold_checks`, `mate_audit` | red, 110 mm3 on the trot |
+| 1 thigh on trunk corner | `leg_fold_checks`, `mate_audit` | red, 9 mm3 on the trot only |
+| 2 feet in the ribs | `mate_audit` | red, 157 mm3 |
+| 3, 4 no way in for screws | `shoulder_joint_checks` | red, 12 of 12 |
+| 5 screw heads in the servo | `horn_bolt_checks`, `mate_audit` | red, 8 heads. With button heads in the new part: 46 mm3 in the servo |
+| 6 coax rubs | rim gap in `shoulder_checks` | red, 0.00 mm. `mate_audit` does **not** see this: touching is not overlapping |
+| 7 ear bolts | `access_check` | red, 4 of 4 |
+| 8 L2 cable | `access_check` | red, for the old head and for the old riser |
+| 9 Jetson cables | `access_check` | red, 3 of 3 |
+| Front knee sign | `frame_check`, unit test | red |
+| Knee bumper in the tibia | `mate_audit` | red, 725 mm3 (now 192, the squeeze fit) |
+| Screws that bottom | `access_check` | red with M3x12 and with M2x8 |
+| Cradle screw heads | `access_check` | red, 4 of 4 |
+| Pod not supported | feet check in `access_check` | red |
+| Cable clips | seat check in `mate_audit` | red at femur x44 |
+| Viewer, rear hips | assert in `gen_viewer.py` | red. Knee direction was only looked at, **no gate** |
+| Servo case screws too short | **none** | needs a measured servo |
+| Clamp bar gap | **none** | needs a measured Jetson case |
+
+No gate covers strength, real plug sizes, or how a part really prints. `mate_audit` uses the R leg parts mirrored for the L legs.
+
 ## Should fix
 
 | Problem | Detail | Fix |
@@ -48,7 +77,7 @@ Also done: cradle screw heads, pod column, knee bumper, screws that bottomed, vi
 | Cradle screw heads hit the skirt (1x) | 0.45 mm, rear pair also the end wall | Relief pockets |
 | E-stop pod column is not braced (1x) | Gussets miss it by 3 mm. About 33 MPa at 100 N, calculated | Join them before the first print |
 | Clamp bars do not touch the Jetson case (1x) | 1.2 to 2.8 mm gap over most of it | Measure the case, add a TPU pad |
-| 4 of 5 cable clip places do not fit the clip (1x) | Coax has no hole pair, grooves came after the clip | New places, or bare ties |
+| ~~4 of 5~~ 3 of 5 cable clip places do not fit the clip (measured again 2026-12-25: femur x84 and tibia x58 do fit) | Coax has no hole pair, the femur groove came after the clip | Done: bare ties at those 3. The hip loops have no bend relief at the ends |
 | 3D viewer shows the rear legs wrong (2x) | `gen_viewer.py` moves them, it must yaw them. Hip axis drawn at x -152.8, correct is -129.6 | Same fix as `preview_assembly.py` |
 
 ## Not finished
