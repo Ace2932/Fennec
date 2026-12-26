@@ -132,6 +132,7 @@ LEG_H   = 10.5;
 PLATE_T = 5.5;                   // 4.0 insert + 1.5 blind floor. NOT arbitrary.
 PLATE_Z = DECK_Z + LEG_H;        // bezel underside 90.05, top 95.55
 LEG_W   = 7.0;                   // square leg; 3.4 clear needs >=1.8 wall
+LEG_Y1  = 22.55;                 // outer face: 0.45 inside the shoulder plates (y 23.0)
 
 // ---- SSD1331, CALIPERED 2026-08-08 ----------------------------------------
 BOARD_X = 30.7;    // the 30.6 axis runs FORE-AFT
@@ -158,16 +159,31 @@ HOLE_Y = [CY - HOLE_PITCH_Y/2, CY + HOLE_PITCH_Y/2];
 PLATE_X0 = -150.0; PLATE_X1 = -113.0;
 PLATE_Y0 =  -26.0; PLATE_Y1 =   26.0;
 
+// PANEL VOLTMETER (#370, 2026-12-25): diymore 0.28in 2-wire, 33 x 11 x 7, panel hole
+// 23 x 10.5 (listing). Flat behind the screen, digits up. It goes in from BELOW: the
+// ears stop on the bezel underside, digits flush with the top. A dab of hot glue on
+// each ear holds it, with tape between its contacts and this carbon-filled plastic:
+// sellers give 26 to 28 for the ear screw pitch, so no screw holes are cut.
+VM_CX = -157.2;  VM_WIN = [10.9, 23.4];      // 0.2 per side
+VM_X0 = -165.5;  VM_HY = 19;
+
 module oled_tray() {
     difference() {
         union() {
             // bezel
             translate([PLATE_X0, PLATE_Y0, PLATE_Z])
                 cube([PLATE_X1-PLATE_X0, PLATE_Y1-PLATE_Y0, PLATE_T]);
+            translate([VM_X0, -VM_HY, PLATE_Z]) cube([PLATE_X0 - VM_X0 + 1, 2*VM_HY, PLATE_T]);
             // four legs down to the deck, one per existing heat-set
             for (b = BOLT)
-                translate([b[0]-LEG_W/2, b[1]-LEG_W/2, DECK_Z])
-                    cube([LEG_W, LEG_W, LEG_H + EPS]);
+                intersection() {
+                    translate([b[0]-LEG_W/2, b[1]-LEG_W/2, DECK_Z])
+                        cube([LEG_W, LEG_W, LEG_H + EPS]);
+                    // the shoulder plates' inner edges are at y +/-23.0 and the two
+                    // rear legs ended there too: no gap at all (2026-12-25)
+                    translate([b[0]-LEG_W, -LEG_Y1, DECK_Z])
+                        cube([2*LEG_W, 2*LEG_Y1, LEG_H + EPS]);
+                }
         }
         // M3 clearance straight through leg AND bezel: the screw drops in from
         // above, head lands on the bezel top, and threads into the deck's
@@ -179,6 +195,8 @@ module oled_tray() {
         // display window through the bezel
         translate([WIN_X0, WIN_Y0, PLATE_Z - EPS])
             cube([WIN_X, WIN_Y, PLATE_T + 2*EPS]);
+        translate([VM_CX - VM_WIN[0]/2, -VM_WIN[1]/2, PLATE_Z - EPS])
+            cube([VM_WIN[0], VM_WIN[1], PLATE_T + 2*EPS]);
         // M2 heat-set bores, entering the plate from BELOW (the board side) and
         // running UP into it. Blind: 4.0 of bore in 5.5 of plate leaves a 1.5mm
         // floor, the minimum the blind-pocket convention allows (#70). NOT

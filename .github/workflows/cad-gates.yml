@@ -45,6 +45,11 @@ on:
       - 'sim/nova_mjx/nova.xml'
       - 'sim/nova_mjx/build_mjcf.py'
       - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope_table.py'
+      # hfe_envelope.frame_check() and mate_audit.py run the real leg chain and gaits.
+      - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/kinematics/leg_ik.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/gait/**'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/choreo/stand.py'
       # occlusion_ear.py --check (chassis-gates) reads this file's EAR_SECTORS
       # by path -- see occlusion_ear.py:33-38. Same lesson as the two entries
       # above: narrowed to the one file that's the actual dependency, not the
@@ -92,6 +97,11 @@ on:
       - 'sim/nova_mjx/nova.xml'
       - 'sim/nova_mjx/build_mjcf.py'
       - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope_table.py'
+      # hfe_envelope.frame_check() and mate_audit.py run the real leg chain and gaits.
+      - 'ros2_ws/src/nova_ops/nova_ops/rom_envelope.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/kinematics/leg_ik.py'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/gait/**'
+      - 'ros2_ws/src/nova_locomotion/nova_locomotion/choreo/stand.py'
       - 'ros2_ws/src/nova_ops/nova_ops/lidar_selffilter/mask.py'
       # #416: see the matching comment in the pull_request paths above.
       - 'hardware/pcb-mods/tools/check_length_match.py'
@@ -152,7 +162,7 @@ jobs:
         run: |
           python ../mesh_health.py *_R.stl *_L.stl knee_arm.stl knee_bumper.stl \
             shoulder.stl shoulder_sw1.stl sw1_coupon.stl shoulder_plate.stl \
-            shoulder_plate_L.stl cable_clip.stl strap.stl grommet_insert.stl \
+            shoulder_plate_L.stl cable_clip.stl hip_clip.stl strap.stl grommet_insert.stl \
             coax_hfe_block.stl coax_hfe_block_L.stl
 
       - name: Servo orientation gate
@@ -220,10 +230,39 @@ jobs:
         # line for line against the pure-numpy run.
         run: pip install -r hardware/cad/requirements.txt
 
+      - name: Board solids match the board files
+        # The two real circuit boards in the assembly are meshes made from KiCad STEP
+        # exports. CI has no KiCad, so this compares the hashes they were made from.
+        working-directory: hardware/cad/chassis
+        run: python board_solids.py --check
+
       - name: Chassis fit gate
         # Leg-vs-chassis interference, fastener families, posture ROM envelope.
         working-directory: hardware/cad/chassis
         run: python check_fit.py
+
+      - name: Chassis access gate
+        # check_fit asks whether parts overlap; this asks whether they can be put
+        # together: driver to every head/ear/riser/pod/cradle screw, screw length
+        # vs bore, and a path for the L2 and Jetson cables.
+        working-directory: hardware/cad/chassis
+        run: python access_check.py
+
+      - name: Whole-robot mate gate
+        # Every shipped part at its mate, every pair, exact solids, standing and
+        # over the trot and crawl, with the joint screw heads as bodies. The fit
+        # gates above check the pairs someone thought of; the 2026-12-25 review
+        # found nine blockers in the pairs nobody did, all with green gates.
+        working-directory: hardware/cad
+        run: python mate_audit.py --check
+
+      - name: Assembly gate
+        # mate_audit checks the finished robot. This one builds it: each part comes
+        # in along a path past what is already there, and each screw needs a tool
+        # that turns. Four riser inserts that nothing could press in passed all of
+        # the gates above (2026-12-25).
+        working-directory: hardware/cad
+        run: python assembly_check.py
 
       - name: EAR_SECTORS still bounds the shipped mesh (#396)
         # This ran ONLY from build_all.sh, which no workflow invokes -- same
@@ -273,8 +312,9 @@ jobs:
           python ../mesh_health.py head.stl head_ear.stl head_ear_L.stl \
             l2_adapter.stl control_pod.stl jetson_case_mount.stl \
             jetson_clamp_bar.stl oled_tray.stl neck_bracket.stl \
-            case_slot_grommet.stl lead_notch_grommet.stl skid_rail.stl \
-            riser_bay.stl spacer.stl battery_pocket.stl floor_plate.stl
+            lead_notch_grommet.stl skid_rail.stl \
+            riser_bay.stl spacer.stl battery_pocket.stl floor_plate.stl \
+            fuse_bracket.stl
 
   stl-freshness:
     # Does every committed STL match the .scad that claims to produce it? (#176)

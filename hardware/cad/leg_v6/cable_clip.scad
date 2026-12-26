@@ -1,5 +1,14 @@
 // =============================================================================
-// V6 CABLE CLIP (TPU 95A — 20 INSTALLED: 5 per leg x 4. Spares to taste.)
+// V6 CABLE CLIP (TPU 95A — 8 INSTALLED: 2 per leg x 4. Spares to taste.)
+//
+// 2026-12-25: was "20 INSTALLED: 5 per leg". Placed on the real solids, the clip
+// sits at the two KNEE stations only (femur x84, tibia x58; mate_audit.py gates
+// both). Bare zip tie at the other three:
+//   femur x44          the cable groove is as wide as the clip: 1% of the base touches
+//   coax tunnel exit   the holes run sideways through the walls, not as a +/-5 pair
+//   coax connector bay same
+// The coax tunnel exit has its own part now, hip_clip.scad. The counts and the
+// 5-station list below are history.
 //
 // COUNT CORRECTED 2026-07-31. This header read "print 20: 16 install + spares",
 // which was right when the file was written (2026-07-06): 4 clips per leg, the

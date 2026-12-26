@@ -265,8 +265,8 @@ def _thigh_flexion(front: bool) -> JointLimit:
     #
     # +50 is the riser-skirt bound at ONE posture: full outboard splay with the
     # knee fully folded. It is not the bound anywhere else — measured
-    # (hardware/cad/chassis/hfe_envelope.py) the front leg reaches +70.6 at
-    # haa 0, which is exactly where trot and crawl run. A per-joint scalar
+    # (hardware/cad/chassis/hfe_envelope.py) the front leg reaches +60.7 at
+    # haa 0 (2026-12-25, was +70.6 without the shoulder and trunk), which is exactly where trot and crawl run. A per-joint scalar
     # CANNOT express a limit that depends on the other two joints, so holding
     # +50 here clipped every gait to another posture's worst case.
     #
@@ -285,6 +285,8 @@ def _thigh_flexion(front: bool) -> JointLimit:
         # DECIDED 2026-07-25 (issue #142): this stays MECHANICAL. The host posture
         # gate is the sole chassis protection pre-homing.
         #
+        # [Numbers as measured 2026-07-25. Since 2026-12-25 the front cap is flat, 59 deg,
+        # to 10 deg inboard; the drop to 14 at 12-15 deg is still there.]
         # A firmware posture rule was evaluated and rejected -- not on effort, on
         # measurement. The chassis tightness is entirely INBOARD (the belly pack: the
         # bound drops from +66.3 at haa 0 to +57.0 at 1 deg inboard, +13.8 at 15),

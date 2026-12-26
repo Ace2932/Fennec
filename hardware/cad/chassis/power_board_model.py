@@ -13,9 +13,9 @@ footprint envelope without hand-guessing part dimensions). Each footprint is
 extruded into a box (or a cylinder for round THT parts, matching the D<n>mm
 diameter baked into the footprint's library name) up from the board-top
 face (F.Cu / TOP side) or down from the board-bottom face (B.Cu / BOTTOM
-side), by the height assigned in HEIGHT_MM below. The 5 off-board Pololu
+side), by the height assigned in HEIGHT_MM below. The 4 off-board Pololu
 buck-converter card bodies (which sit in the pocket UNDER the board, wired
-to the U1-U5 landing pads rather than living directly on them) are added
+to the U1-U4 landing pads rather than living directly on them) are added
 separately.
 
 Run standalone to export the STL, the connector-position JSON, and print
@@ -42,8 +42,13 @@ _PCB = PROJ / 'hardware' / 'pcb-mods'
 PCB_FILE = str(_PCB / 'nova_pcb_v6_power_v2' / 'nova_pcb_v6_power_v2.kicad_pcb')
 LOGIC_PCB_FILE = str(_PCB / 'nova_pcb_v6_logic' / 'nova_pcb_v6_logic.kicad_pcb')
 
-# ---- verified board <-> trunk placement transform (do NOT re-derive) ------
-# trunk_x = local_x - TRUNK_DX ; trunk_y = local_y - TRUNK_DY ; no rotation.
+# ---- board <-> trunk placement transform ------
+# trunk_x = local_x - TRUNK_DX ; trunk_y = TRUNK_DY - local_y ; no rotation.
+# 2026-12-25: was trunk_y = local_y - TRUNK_DY, under "verified, do NOT re-derive".
+# KiCad's y points DOWN, so that placed the MIRROR IMAGE of both boards: every connector
+# and capacitor was on the wrong side of the robot. No height or outline check could see
+# it, the outline and the mount holes are symmetric. board_solids.py places the real
+# component solids and proves the sign (a mirror is not a rotation).
 # Board-local span X:84-196, Y:51-141 -> trunk exactly (-59.5..52.5, -45..45),
 # i.e. the bare slab reproduces the old envelope box's XY footprint exactly.
 TRUNK_DX, TRUNK_DY = 143.5, 96.0
@@ -150,20 +155,18 @@ DEFAULT_HEIGHT = 2.0   # unlisted small SMD (0603 R/C, SOD-123 diode, etc.)
 #   "Capacitor_THT:CP_Radial_D12.5mm_P5.00mm" -> 12.5mm
 ROUND_FOOTPRINT_RE = re.compile(r'CP_Radial_D([\d.]+)mm')
 
-# 5 off-board Pololu buck-converter card bodies, in the pocket BELOW the
-# board (floor z6 -> board-bottom z26, a 20mm pocket at STANDOFF_FLOOR_MM)
-# near each U1-U5 landing's XY. Sized per spec (~30x20x14mm); modeled flush
-# against the board underside (z1=BOARD_BOTTOM_Z) since the landing pads
-# wire straight down into the card — this z-placement is a modeling
-# choice, not a measured dimension, and leaves ~8mm clearance to the floor
-# plate (was ~2mm at the old 16mm standoff). PREVIEW NOTE: the real ~30mm
-# Pololu cards live SPACED in an off-board finned holder — the U1-U5 pads are
-# only ~18mm apart (just the wire landings), so full-width boxes at the pads
-# false-overlapped in the preview. Width narrowed to 16mm here purely so the
-# placeholder boxes don't visually collide; not the real buck footprint.
-BUCK_CARD_XY = (16.0, 20.0)
-BUCK_CARD_H = 14.0
-BUCK_REFS = ('U1', 'U2', 'U3', 'U4', 'U5')
+# The four Pololu buck cards of v1, on posts on the floor plate (floor_plate.scad BUCKS), under
+# the board. 2026-12-25: were five 16 x 20 x 14 placeholders hanging from the pads; two of the
+# real cards are 31.75 x 43.18. Sizes: Pololu product pages, dimensions.md section 4.
+# ref: (part, x, y, size x, size y, height, holes from the card centre). U5 (arm) is not
+# populated in v1, and a fifth card does not fit here with every screw on a post.
+BUCK_POST_H = 4.0
+BUCKS = {
+    'U2': ('D42V110F12 hip 12 V', -39.4, 7.9, 43.18, 31.75, 9.02, [(a * 19.45, b * 12.7) for a in (1, -1) for b in (1, -1)]),
+    'U1': ('D42V110F7 leg 7.5 V', 5.6, 8.9, 43.18, 31.75, 9.02, [(a * 19.45, b * 12.7) for a in (1, -1) for b in (1, -1)]),
+    'U4': ('D42V55F12 Jetson 12 V', -3.3, -33.3, 25.4, 25.4, 9.02, [(10.55, 10.55), (10.55, -10.55), (-10.55, -10.55)]),
+    'U3': ('D24V22F12 lidar 12 V', -6.1, 35.9, 17.78, 17.78, 7.87, [(6.6, 6.6), (-6.6, -6.6)]),
+}
 
 CONNECTOR_PREFIXES = ('J', 'SW')   # what the downstream reachability check wants
 
@@ -236,7 +239,7 @@ def _footprint_xy_extent(fp):
 
 def _component_mesh(fp):
     height = HEIGHT_MM.get(fp['ref'], DEFAULT_HEIGHT)
-    tx, ty = fp['x'] - TRUNK_DX, fp['y'] - TRUNK_DY
+    tx, ty = fp['x'] - TRUNK_DX, TRUNK_DY - fp['y']
     xw, yw = _footprint_xy_extent(fp)
     top_side = fp['layer'] == 'F.Cu'
     if top_side:
@@ -256,51 +259,24 @@ def _component_mesh(fp):
 
 
 def buck_card_boxes(pcb_path=PCB_FILE):
-    """(ref, x, y, z0, z1, xw, yw) for the five PLACEHOLDER buck-card bodies.
+    """The four real buck-card bodies on their posts, as dicts (trunk frame).
 
-    Exists because reconstructing these from power_board_mesh()'s `components`
-    list is a trap, and it was walked into on 2026-08-17 with a wrong answer as
-    the result. `BUCK_REFS` names U1-U5, and there are TWO different solids per
-    ref: the wire-terminal LANDING on the board top (z 27.6..39.6, which IS in
-    `components`) and this placeholder CARD body hanging below the board
-    (z 12..26, which is NOT). A search that filtered `components` by
-    `ref in BUCK_REFS` and cleared that z-range deleted the landings and left
-    the placeholders — corrupting the answer in both directions at once. It
-    reported the under-board pocket as too full for the four real cards (it is
-    not: all four fit) and the pb->lb gap as wide open (it is not: 4 sites).
-
-    Anything clearing the placeholders for a fit study should call THIS.
-    """
-    fps = _parse_footprints(pcb_path)
-    fps_by_ref = {fp['ref']: fp for fp in fps}
-    bw, bd = BUCK_CARD_XY
-    out = []
-    for ref in BUCK_REFS:
-        fp = fps_by_ref[ref]
-        tx, ty = fp['x'] - TRUNK_DX, fp['y'] - TRUNK_DY
-        xw, yw = (bd, bw) if _swapped(fp['rot']) else (bw, bd)
-        out.append(dict(ref=ref, x=tx, y=ty, z1=BOARD_BOTTOM_Z,
-                        z0=BOARD_BOTTOM_Z - BUCK_CARD_H, xw=xw, yw=yw))
-    return out
+    U1-U4 name two things each: the plug station on the board top (in
+    power_board_mesh()'s `components`) and the card below the board (here)."""
+    z0 = FLOOR_TOP_Z - 0.1 + BUCK_POST_H     # the floor plate's top is 5.9
+    return [dict(ref=r, x=x, y=y, z0=z0, z1=z0 + h, xw=w, yw=d)
+            for r, (_, x, y, w, d, h, _) in BUCKS.items()]
 
 
-def _buck_card_meshes(fps_by_ref):
-    bw, bd = BUCK_CARD_XY
-    out = []
-    for ref in BUCK_REFS:
-        fp = fps_by_ref[ref]
-        tx, ty = fp['x'] - TRUNK_DX, fp['y'] - TRUNK_DY
-        xw, yw = (bd, bw) if _swapped(fp['rot']) else (bw, bd)
-        z1 = BOARD_BOTTOM_Z
-        z0 = z1 - BUCK_CARD_H
-        out.append(box(tx - xw / 2, tx + xw / 2, ty - yw / 2, ty + yw / 2, z0, z1))
-    return out
+def _buck_card_meshes():
+    return [box(b['x'] - b['xw'] / 2, b['x'] + b['xw'] / 2, b['y'] - b['yw'] / 2,
+                b['y'] + b['yw'] / 2, b['z0'], b['z1']) for b in buck_card_boxes()]
 
 
 def power_board_mesh(pcb_path=PCB_FILE):
     """Return (mesh, components): a single trimesh of the power board — slab
-    + every populated footprint extruded to its component height + the 5
-    off-board buck-card bodies — in TRUNK frame. `components` is the
+    + every populated footprint extruded to its component height + the four
+    buck-card bodies — in TRUNK frame. `components` is the
     per-part placement list (ref, trunk x/y, z0/z1, side) used for the
     fitment report and the connector JSON; it excludes the slab itself and
     MountingHole footprints (through-holes, no body)."""
@@ -309,7 +285,7 @@ def power_board_mesh(pcb_path=PCB_FILE):
 
     # Board slab: local X 84-196, Y 51-141 -> trunk exactly the old
     # envelope's XY footprint (-59.5..52.5, -45..45).
-    slab = box(84 - TRUNK_DX, 196 - TRUNK_DX, 51 - TRUNK_DY, 141 - TRUNK_DY,
+    slab = box(84 - TRUNK_DX, 196 - TRUNK_DX, TRUNK_DY - 141, TRUNK_DY - 51,
                BOARD_BOTTOM_Z, BOARD_TOP_Z)
 
     parts = [slab]
@@ -320,7 +296,7 @@ def power_board_mesh(pcb_path=PCB_FILE):
         m, info = _component_mesh(fp)
         parts.append(m)
         components.append(info)
-    parts += _buck_card_meshes(fps_by_ref)
+    parts += _buck_card_meshes()
 
     mesh = trimesh.util.concatenate(parts)
     return mesh, components, fps_by_ref
@@ -340,8 +316,12 @@ def power_board_mesh(pcb_path=PCB_FILE):
 # power board's per-reference HEIGHT_MM table. Real mechanical heights
 # (catalog parts + measured survey), not estimates.
 LOGIC_VALUE_HEIGHT_MM = {
-    'Teensy4.1': 13.0,
-    'Arduino_Nano_v3.x': 13.0,
+    # 2026-12-25: were 13.0 each, a board on its header pins with NO socket. Both sit in
+    # 8.5 tall sockets (PPTC241/PPTC151, decided in BUILD_PLAN section 7). 15.6 = Teensy, 16.4 = Nano USB shell, from the KiCad solids lifted by the socket. The Nano's
+    # six programming pins stand higher still (21): riser_bay.scad has a window for them,
+    # and mate_audit.py checks it with the real solid.
+    'Teensy4.1': 15.6,
+    'Arduino_Nano_v3.x': 16.4,
     'IB_2x06': 9.0,
     'WS2812B_Strip': 8.5,
     'Conn_01x02': 8.5,
@@ -367,7 +347,7 @@ def _logic_component_height(value):
 
 def _logic_component_mesh(fp):
     height = _logic_component_height(fp['value'])
-    tx, ty = fp['x'] - TRUNK_DX, fp['y'] - TRUNK_DY
+    tx, ty = fp['x'] - TRUNK_DX, TRUNK_DY - fp['y']
     xw, yw = _footprint_xy_extent(fp)
     top_side = fp['layer'] == 'F.Cu'
     if top_side:
@@ -393,7 +373,7 @@ def logic_board_mesh(pcb_path=LOGIC_PCB_FILE):
     fps = _parse_footprints(pcb_path)
     # Board outline local X 98..182, Y 57..135 -> trunk -45.5..38.5, -39..39
     # (inset within the power board, centered at trunk (-3.5, 0)).
-    slab = box(98 - TRUNK_DX, 182 - TRUNK_DX, 57 - TRUNK_DY, 135 - TRUNK_DY,
+    slab = box(98 - TRUNK_DX, 182 - TRUNK_DX, TRUNK_DY - 135, TRUNK_DY - 57,
                LOGIC_BOARD_Z0, LOGIC_BOARD_Z1)
     parts = [slab]
     components = []

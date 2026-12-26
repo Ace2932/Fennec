@@ -6,10 +6,9 @@ point inside the designed part = the part cuts its counterpart. Cases:
 
   1. riser <-> stock trunk mesh (both directions; designed seat bands excluded)
   2. mezzanine stack envelope (112 x 90 x 58 measured + boss budget) vs riser
-     AND vs trunk — the four stack corners vs the trunk's leaning corner
-     slabs is a KNOWN, DOCUMENTED conflict (see EXPECTED_STACK_ZONE): the
-     fix is a hand-trim of the slab lower corners when the boards arrive,
-     NOT a riser change. Gate fails only on hits OUTSIDE that zone.
+     AND vs trunk. The box is as tall as the trunk is deep, so this is also
+     the way in from above. (The rear corner slabs were a KNOWN conflict
+     here, to be trimmed by hand; trunk.scad SET 5 cuts them, 2026-12-25.)
   3. v6 shoulders (rev w/ notch + riser holes) at both ends vs riser
   4. CROUCH-pose leg sweep vs riser: haa x hfe x kfe grid, all four hips
      (rear end + left side are mirror placements — chirality is irrelevant
@@ -43,9 +42,7 @@ point inside the designed part = the part cuts its counterpart. Cases:
      the LOGIC BOARD underside (pb top + the unchanged 20mm pb->lb
      standoff) — the logic-board plane is no longer pinned to Q1's height
      by construction, so this is now an explicit assert (~2mm margin);
-     (d) trunk rear corner SLABS/posts (z24.5..47.2) — same known-zone
-     logic as case 2, but board-accurate: only J1 (XT60 battery-in
-     connector) actually reaches into the zone; (e) the logic board's own
+     (d) trunk rear corner SLABS/posts (z24.5..47.2), board-accurate; (e) the logic board's own
      B.Cu underside (3x 0.6mm 0603 resistors, the parsed parts reaching
      lowest into the 20mm pb->lb gap) clears Q1's top — trivially true by
      construction but now asserted against real parsed geometry on both
@@ -57,9 +54,7 @@ point inside the designed part = the part cuts its counterpart. Cases:
      both clear) plus a volumetric backstop vs the full board mesh.
  13. DERIVED TRUNK (trunk.scad / trunk_build.py) hole alignment: samples
      each mating fastener's own axis (battery mount x6 — battery_pocket.scad
-     BOSS_X/BOSS_Y; shoulder-foot CSK x4 — leg_v6/shoulder.scad
-     FOOT_BOLT_X/Y; shoulder-flange end-wall x8 — ALREADY-STOCK holes,
-     regression guard only) and asserts trunk.stl (the printed, holed part)
+     BOSS_X/BOSS_Y) and asserts trunk.stl (the printed, holed part)
      is OPEN, not solid, all along it — the actual proof the modeled bores
      land where the bolts go, not just that a hole exists somewhere.
  12. CR-7 (was #39): the newest chassis parts, never gated before now —
@@ -73,7 +68,7 @@ point inside the designed part = the part cuts its counterpart. Cases:
      unreliable there. Every other case-12 pair is watertight-vs-watertight
      and uses report_depth() (signed_distance magnitude, sub-mm noise floor
      — designed seats/butt-joints are excluded via *_seat_mask() first, same
-     idiom as seat_mask()/EXPECTED_STACK_ZONE above).
+     idiom as seat_mask() above).
  14. HEAD-BOSS <-> NECK-BRACKET bolt-axis alignment (AUD-12, 2026-07-10):
      the head.scad USB-C column channel used to run straight through the
      boss, voiding the +y pair of the 4 rear-boss->bracket-wall M3 heat-set
@@ -104,6 +99,7 @@ point inside the designed part = the part cuts its counterpart. Cases:
 
 Exit 0 = clean, 1 = interference. Run via build_all.sh after every change.
 """
+import json
 import pathlib
 import re
 import sys
@@ -119,13 +115,14 @@ from power_board_model import (power_board_mesh, logic_board_mesh, FLOOR_TOP_Z,
                                 STANDOFF_FLOOR_MM, LOGIC_BOARD_Z0, STACK_TOP_Z,
                                 BOARD_BOTTOM_Z)
 import power_board_model as pbm
-from trunk_build import BATT_BOSS_X, BATT_BOSS_Y, FOOT_XY
+from trunk_build import BATT_BOSS_X, BATT_BOSS_Y
+BUCK_SEAT_Z = FLOOR_TOP_Z - 0.1 + pbm.BUCK_POST_H     # floor_plate.scad posts, 9.9
 
 # Vendored / in-repo since #166. These were absolute /Users paths, two of them
 # into the ROOT repo (a different git repo), so this gate ran on exactly one
 # machine and never in CI — on the project whose dominant bug class is geometry
 # that is individually right and wrong at the seam.
-TRUNK = str(asset('SM3_Frame_ChassisTrunk.stl'))
+TRUNK = 'trunk.stl'      # the PRINTED trunk; this was the stock mesh until 2026-12-25
 SERVO = str(asset('servo.stl'))
 LEG = str(LEG_V6)
 
@@ -143,13 +140,6 @@ TRAY_FLOOR_Z = -35.8
 # corner posts, CoM pulls 3.5 rearward. 0.1 seat gap above the plate.
 STACK_BOX = (-59.5, 52.5, -45.0, 45.0, 6.0, 64.0)
 HIP_FA, HIP_LAT, HIP_Z = 141.2, 39.05, 38.05
-
-# REAR stack corners vs the trunk's leaning corner slabs — known +
-# documented. Disposition: trim the two REAR slab inner ends back to
-# x <= -60.5 (full height) when the fabbed boards arrive — the slabs only
-# ever supported the stock covers. Front slabs stay untouched; any front
-# hit fails the gate. SIGNED x range.
-EXPECTED_STACK_ZONE = dict(x=(-60.0, -52.9), y=(28.5, 48.5), z=(24.5, 47.2))
 
 # ---- case 12 constants (CR-7/#39: jetson_clamp_bar.scad,
 # jetson_case_mount.scad, riser_bay.scad, control_pod.scad, l2_adapter.scad,
@@ -234,13 +224,6 @@ def seat_mask(p):
     return skirt | plateau
 
 
-def in_zone(p, z):
-    return ((p[:, 0] > z['x'][0]) & (p[:, 0] < z['x'][1]) &
-            (np.abs(p[:, 1]) > z['y'][0]) & (np.abs(p[:, 1]) < z['y'][1]) &
-            (p[:, 2] > z['z'][0]) & (p[:, 2] < z['z'][1]))
-
-
-# ---- case 12 helpers (CR-7/#39) ---------------------------------------------
 def report_depth(label, hits, mesh, noise_mm=0.05):
     """Like report(), but quantifies HOW FAR a hit set penetrates its
     counterpart (trimesh.proximity.signed_distance, positive = inside)
@@ -449,22 +432,26 @@ def left_shoulder_sweep_check():
     return bad
 
 
-def leg_cloud(hfe, kfe):
-    """coax + haa servo + femur/knee_arm/tibia posed at (hfe, kfe), coax frame."""
+def leg_cloud(hfe, kfe, hip=True):
+    """coax + haa servo + femur/knee_arm/tibia posed at (hfe, kfe), coax frame.
+
+    hip=False leaves out the coax and haa servo. Use it against the shoulder and
+    trunk: the coax runs 0.5 mm off the shoulder wall by design, and its own roll
+    is gated by leg_v6/check_fit.py's haa sweep."""
     T = trimesh.transformations.translation_matrix
     ry = rot(-90, [0, 1, 0]); rx = rot(90, [1, 0, 0])
     coax_pose = ry @ rx
     M_f = T([33.8, 11.6, -9.5]) @ rot(180, [0, 0, 1]) @ rot(90, [0, 1, 0])
     S_hfe = rot(hfe, [1, 0, 0], [33.8, 11.6, -9.5])
     T_knee = T([106.9, 0, 0])
-    pts = np.vstack([
-        LEGPTS['coax'],
-        tf(LEGPTS['servo'], coax_pose),
+    pts = [
         tf(LEGPTS['femur'], S_hfe @ M_f),
         tf(LEGPTS['arm'], S_hfe @ M_f),
         tf(LEGPTS['tibia'], S_hfe @ M_f @ T_knee @ rot(kfe, [0, 0, 1])),
-    ])
-    return pts
+    ]
+    if hip:
+        pts += [LEGPTS['coax'], tf(LEGPTS['servo'], coax_pose)]
+    return np.vstack(pts)
 
 
 def load_leg_parts():
@@ -492,6 +479,7 @@ def load_leg_parts():
     coax_hfe_block = trimesh.load(f'{LEG}/coax_hfe_block.stl')
     shoe = trimesh.load(str(asset('SM3_Foot.stl')))
     shoe_pose = T([129, 0, -30.5]) @ rot(54, [0, 0, 1]) @ T([0, -7.0, 0])
+    servo_pts = trimesh.sample.sample_surface(servo, 5000, seed=0)[0]
     rng = np.random.default_rng(1)
 
     def sphere_pts(c, r, n=120):
@@ -525,11 +513,15 @@ def load_leg_parts():
                         # frame (same as leg_v6/check_fit.py's hip-pitch sweep)
                         trimesh.sample.sample_surface(coax_hfe_block, 1500, seed=0)[0],
                         coax_extra]),
-        servo=trimesh.sample.sample_surface(servo, 5000, seed=0)[0],
+        servo=servo_pts,
+        # 2026-12-25: the HFE and KFE servos were in no chassis sweep. The HFE
+        # servo is the part that met the shoulder wall first.
         femur=np.vstack([trimesh.sample.sample_surface(
-            trimesh.load(f'{LEG}/femur_R.stl'), 4000, seed=0)[0], femur_extra]),
+            trimesh.load(f'{LEG}/femur_R.stl'), 4000, seed=0)[0], femur_extra,
+            tf(servo_pts, rot(180, [0, 0, 1]))]),
         arm=trimesh.sample.sample_surface(arm, 1000, seed=0)[0],
         tibia=np.vstack([trimesh.sample.sample_surface(tib, 4000, seed=0)[0],
+                         tf(servo_pts, rot(180, [0, 0, 1])),
                          # knee_bumper (TPU, backlog #15 B) rides the tibia knee
                          # end — include it in the crouch sweep vs battery/riser
                          trimesh.sample.sample_surface(
@@ -620,6 +612,104 @@ def coax_to_trunk_bases():
     return bases
 
 
+def shoulder_joint_checks(trunk):
+    """Can each shoulder screw be put in, turned, and hold a nut? (2026-12-25)
+
+    Shoulder -> trunk (4 per end) and riser hold-down (2 per end), read from
+    shoulder.scad. The old gate asked only whether the trunk had a hole on the axis;
+    both sides were blind, and it passed. Three questions per screw:
+      way in   a head-size cylinder from the flange to open air past the wall is empty
+      seat     flange material under the head
+      clamp    (trunk screws) open bore, then rib material, then an open nut space"""
+    print('-- shoulder screws: way in, seat, clamp --')
+    sc = pathlib.Path(f'{LEG}/shoulder.scad').read_text()
+    m = re.search(r'^TRUNK_SCREWS\s*=\s*(\[\[.*?\]\]);', sc, re.M)
+    r = re.search(r'^RISER_SCREW\s*=\s*(\[.*?\]);', sc, re.M)
+    trunk_xz, riser_xz = json.loads(m.group(1)), json.loads(r.group(1))
+    y0, y1 = _scad_num(f'{LEG}/shoulder.scad', 'FLANGE_Y0'), _scad_num(f'{LEG}/shoulder.scad', 'FLANGE_Y1')
+    ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    def tube(cx, cz, rad, ys):
+        return np.array([[cx + q * np.cos(a), y, cz + q * np.sin(a)]
+                         for q in rad for a in ang for y in ys])
+    bad = False
+    for end, stl in ((1, 'shoulder_sw1.stl'), (-1, 'shoulder.stl')):
+        sh = trimesh.load(f'{LEG}/{stl}')
+        S2T = np.array([[0, end, 0, end * HIP_FA], [1, 0, 0, 0],
+                        [0, 0, 1, HIP_Z], [0, 0, 0, 1.0]])
+        for sx in (1, -1):
+            for x, z in trunk_xz + [riser_xz]:
+                cx = sx * x
+                way = int(sh.contains(tube(cx, z, (0, 1.4, 2.75), np.arange(y1 + 0.2, -20, 0.7))).sum())
+                seat = sh.contains(tube(cx, z, (2.4,), [y1 - 0.3])).mean()
+                ok = way == 0 and seat > 0.95
+                msg = f'way in blocked pts={way}, seat={seat * 100:.0f}%'
+                if [x, z] in trunk_xz:
+                    bore = tf(tube(cx, z, (0, 1.45), np.arange(y0 - 8.2, y0, 0.5)), S2T)   # M3x12: 4 flange + 8
+                    rib = tf(tube(cx, z, (2.4,), np.arange(y0 - 3.2, y0 - 0.2, 0.5)), S2T)
+                    # a real M3 nut: 5.5 across flats (up/down), corners at 3.15 sideways.
+                    # A round probe the size of the flats passed a slot whose end
+                    # held the nut 0.9 mm off the screw.
+                    nut = np.array([[cx + 3.05 * u, y, z + 2.65 * w] for u, w in
+                                    ((1, 0), (-1, 0), (.5, 1), (-.5, 1), (.5, -1), (-.5, -1), (.75, .5),
+                                     (-.75, .5), (.75, -.5), (-.75, -.5))
+                                    for y in np.arange(y0 - 6.0, y0 - 3.9, 0.5)])
+                    nut = tf(nut, S2T)
+                    b, g, n = (trunk.contains(q) for q in (bore, rib, nut))
+                    ok &= b.sum() == 0 and g.mean() > 0.95 and n.sum() == 0
+                    msg += f', bore blocked={b.sum()}, rib={g.mean() * 100:.0f}%, nut space blocked={n.sum()}'
+                print(f'{"OK  " if ok else "FAIL"}  end={end:+d} screw x={cx:+.2f} z={z:+.2f}: {msg}')
+                bad |= not ok
+    return bad
+
+
+#: hfe the leg must reach toward the trunk. The trot peaks at 55.2; 58 leaves the
+#: 1.5 deg that nova_ops.rom_envelope takes off (MARGIN_DEG) plus a little.
+FOLD_MIN = 58
+
+
+def leg_fold_checks(trunk, fold=FOLD_MIN):
+    """Thigh, knee arm, shin and their servos vs shoulder + plates + trunk, over
+    haa AND hfe (2026-12-25). The two older shoulder sweeps roll haa with hfe at 0,
+    so a thigh that hit the wall at 2 deg of fold passed both.
+
+    Angles here are the ROBOT's: + = thigh back, knee bends backward on all four
+    (leg_ik KNEE_FORWARD). In the CAD leg frame that is (hfe, kfe) in front and
+    (-hfe, -kfe) behind, so front thighs fold toward the trunk, rear ones away."""
+    print(f'-- leg vs shoulder + trunk, thigh -40 (front -80)..{fold} back, knee 75/109 --')
+    global LEGPTS
+    if not LEGPTS:
+        LEGPTS = load_leg_parts()
+    bad = False
+    for label, base in coax_to_trunk_bases():
+        end, side = (1 if label[0] == 'F' else -1), (1 if label[1] == 'R' else -1)
+        S2T = np.array([[0, end, 0, end * HIP_FA], [1, 0, 0, 0],
+                        [0, 0, 1, HIP_Z], [0, 0, 0, 1.0]])
+        fixed = [('trunk', trunk)]
+        for f in ('shoulder_sw1' if end > 0 else 'shoulder', 'shoulder_plate', 'shoulder_plate_L'):
+            fixed.append((f, trimesh.load(f'{LEG}/{f}.stl').apply_transform(S2T)))
+        n, first = 0, ''
+        for out in (-10, 0, 20, 40):                     # + = outboard
+            S = rot(out if side > 0 else -out, [1, 0, 0], [end * HIP_FA, side * HIP_LAT, HIP_Z])
+            for hfe in (-80, -40, 0, 15, 30, 45, fold):
+                if hfe == -80 and (out == 40 or end < 0):
+                    continue    # front: grazes shoulder_plate by 3 mm3 at full splay.
+                    #             rear: that is a deep fold TOWARD the trunk, which no
+                    #             gait uses; rom_envelope_table bounds it.
+                for kfe in (75, 109) if hfe == fold else (75,):
+                    p = tf(tf(leg_cloud(end * hfe, end * kfe, hip=False), base), S)
+                    p = p[(np.abs(p[:, 1]) < 100) & (p[:, 2] > -5)]
+                    for name, mesh in fixed:
+                        lo, hi = mesh.bounds
+                        q = p[((p > lo) & (p < hi)).all(1)]
+                        c = int(mesh.contains(q).sum()) if len(q) else 0
+                        if c and not n:
+                            first = f' first: {name} at haa {out:+d} hfe {hfe} kfe {kfe}'
+                        n += c
+        print(f'{"OK  " if n == 0 else "FAIL"}  {label}: {n} pts inside{first}')
+        bad |= n > 0
+    return bad
+
+
 def _scad_num(path, name):
     """Read a top-level numeric constant out of a .scad file.
 
@@ -705,11 +795,11 @@ FLOOR_MIN = {4.0: 1.5, 3.0: 1.0}
 ACCEPTED_THIN = {('l2_adapter.stl', 'crown-mount')}  # #70b: 5mm plate + L2 on
     # top + bolt from below -> can't thicken either way; already short insert.
     # Design decision pending (M3x3 insert vs plate redesign).
+EAR_BOLTS = ((74.5, 4), (83.5, 17))   # head.scad / head_ear.scad EAR_BOLTS (+y ear)
+EAR_HS_DEP = 4.7                      # head.scad EAR_HS_DEPTH
 FLOOR_BORES = [
-    ('head.stl',          (77,  10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
-    ('head.stl',          (77, -10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
-    ('head.stl',          (83,  10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
-    ('head.stl',          (83, -10, 131),   (0, 0, -1), 4.2, 4.0, 'ear-pad'),
+    *[('head.stl', (x, sy * y, 131), (0, 0, -1), EAR_HS_DEP, 4.0, 'ear-pad')
+      for x, y in EAR_BOLTS for sy in (1, -1)],
     ('l2_adapter.stl',    (114,  9, 128),   (0, 0,  1), 4.2, 4.0, 'crown-mount'),
     ('l2_adapter.stl',    (114, -9, 128),   (0, 0,  1), 4.2, 4.0, 'crown-mount'),
     ('battery_pocket.stl',(-35, 27.5, -0.2),(0, 0, -1), 4.2, 4.0, 'pad'),
@@ -720,14 +810,7 @@ FLOOR_BORES = [
     (f'{LEG}/femur_R.stl', (65, -8, 17.75),  (0, 0, -1), 6.2, 4.0, 'knee-arm mount'),
     (f'{LEG}/femur_R.stl', (75,  8, 17.75),  (0, 0, -1), 6.2, 4.0, 'knee-arm mount'),
     (f'{LEG}/femur_R.stl', (75, -8, 17.75),  (0, 0, -1), 6.2, 4.0, 'knee-arm mount'),
-    (f'{LEG}/shoulder.stl',( 51.75, -77.7, -33.05),(0, 1, 0), 6.2, 4.0, 'trunk-flange'),
-    (f'{LEG}/shoulder.stl',(-51.75, -77.7, -33.05),(0, 1, 0), 6.2, 4.0, 'trunk-flange'),
-    (f'{LEG}/shoulder.stl',( 51.75, -77.7, -14.05),(0, 1, 0), 6.2, 4.0, 'trunk-flange'),
-    (f'{LEG}/shoulder.stl',(-51.75, -77.7, -14.05),(0, 1, 0), 6.2, 4.0, 'trunk-flange'),
-    (f'{LEG}/shoulder.stl',( 18, -73.7, -22.05),(0, -1, 0), 6.2, 4.0, 'rear-pad'),
-    (f'{LEG}/shoulder.stl',(-18, -73.7, -22.05),(0, -1, 0), 6.2, 4.0, 'rear-pad'),
-    (f'{LEG}/shoulder.stl',( 18, -73.7, -10.05),(0, -1, 0), 6.2, 4.0, 'rear-pad'),
-    (f'{LEG}/shoulder.stl',(-18, -73.7, -10.05),(0, -1, 0), 6.2, 4.0, 'rear-pad'),
+    # shoulder: no blind trunk or D456 inserts since rev 5 (2026-12-25)
     # --- chassis (head boss / riser pod) ---
     ('head.stl', (121,  10, 89),  (1, 0, 0), 6.2, 4.0, 'boss'),
     ('head.stl', (121, -10, 89),  (1, 0, 0), 6.2, 4.0, 'boss'),
@@ -821,20 +904,15 @@ def cross_family_check():
 # (a ring at r+1.2 must read solid) so an empty-space false-CLEAR -- the exact
 # trap the leg coax_L mirror bug hit -- can't slip through; every heat-set scan
 # proves a real blind bore with solid backing.
-#   A shoulder foot-pad M3 clearance (nyloc seats on top)  -> trunk foot CSK (case 13)
-#   B shoulder flange end-wall M3 heat-sets (fore-aft +y)  -> trunk stock bores (case 13)
+#   A/B (shoulder feet, flange heat-sets): gone with shoulder rev 5. That joint is
+#       now gated end to end by shoulder_joint_checks().
 #   C neck_bracket base M3 clearance + shoulder DECK heat-sets (deck hold-down joint)
 #   D l2_adapter rear M3 heat-sets + head CROWN clearance + 4x L2-base CSK
 SH_STL = f'{LEG}/shoulder.stl'
-# shoulder-local (shoulder.scad): foot bolt, neck-deck heat-sets, end-wall heat-sets
-SH_FOOT_XY   = [(42, -81.7), (-42, -81.7)]           # FOOT_BOLT_X/Y (both sx)
-SH_FOOT_Z    = (-33.8, -30.3)                         # pad clearance span (FOOT_Z0..+THK)
+# shoulder-local (shoulder.scad): neck-deck heat-sets
 SH_NECK_HS   = [(20, -24.2), (-20, -24.2), (19.5, 4.8), (-19.5, 4.8)]  # NECK_HS_XY
 SH_NECK_TOP  = 41.5                                   # DECK_Z1 (bore opens here, -z)
 SH_NECK_DEP  = 4.2                                    # NECK_HS_DEPTH
-SH_EW_X      = 51.75                                  # TRUNK_HOLE_X
-SH_EW_Z      = [-33.05, -14.05]                       # TRUNK_HOLE_Z
-SH_FLANGE_Y0 = -77.7                                  # FLANGE_Y0 (bore opens here, +y)
 # world/trunk: neck_bracket base bolts, crown clearance, l2_adapter heat-sets/CSK
 NB_BOLT_XY   = [(117, 20), (117, -20), (146, 19.5), (146, -19.5)]  # BOLT_XY
 NB_BASE_Z    = (79.55, 83.55)                         # DECK_TOP..+BASE_T
@@ -849,7 +927,7 @@ HS_D, HS_L   = 4.0, 6.2                               # HEATSET_D / HEATSET_L
 
 
 def mating_fastener_checks():
-    print('-- case 15: mating-part fastener sides (shoulder feet/end-wall, neck-deck, L2-crown) --')
+    print('-- case 15: mating-part fastener sides (neck-deck, L2-crown) --')
     bad = False
     sh = trimesh.load(SH_STL)
     nb = trimesh.load('neck_bracket.stl')
@@ -898,16 +976,6 @@ def mating_fastener_checks():
         return not ok
 
     r3 = 3.4 / 2
-    # A. shoulder foot-pad clearance (nyloc on top) -- shoulder-local
-    for cx, cy in SH_FOOT_XY:
-        bad |= clear_z(sh, cx, cy, SH_FOOT_Z[0], SH_FOOT_Z[1], r3,
-                       f'A shoulder foot clearance ({cx:+.0f},{cy:.1f})')
-    # B. shoulder flange end-wall heat-sets (screws fore-aft from inside trunk)
-    for sx in (1, -1):
-        for hz in SH_EW_Z:
-            bad |= pocket(sh, sx * SH_EW_X, hz, SH_FLANGE_Y0, 1, HS_L,
-                          f'B shoulder end-wall heat-set x={sx * SH_EW_X:+.2f} z={hz}',
-                          axis='y')
     # C1. neck_bracket base bolts clearance -- world
     for bx, by in NB_BOLT_XY:
         bad |= clear_z(nb, bx, by, NB_BASE_Z[0], NB_BASE_Z[1], r3,
@@ -1051,14 +1119,7 @@ def main():
     hits = sp[riser.contains(sp)]
     bad |= report('stack envelope vs riser', hits)
     hits = sp[trunk.contains(sp)]
-    known = in_zone(hits, EXPECTED_STACK_ZONE) if len(hits) else np.array([], bool)
-    if len(hits) and known.all():
-        print(f'HIT   stack vs trunk REAR corner slabs: {len(hits)} pts — '
-              f'KNOWN (trim the two rear slab inner ends to x <= -60.5 when '
-              f'the boards arrive; front slabs stay)')
-    else:
-        bad |= report('stack vs trunk OUTSIDE the known rear-slab zone',
-                      hits[~known] if len(hits) else hits)
+    bad |= report('stack vs trunk, seated and on the way in', hits)
 
     # ---- 3. shoulders vs riser -------------------------------------------------
     # #377: the ends are DIFFERENT PARTS now — front carries the SW1 Contura
@@ -1077,20 +1138,13 @@ def main():
         near = p[(np.abs(p[:, 0]) < 72) & (p[:, 2] > 25)]
         hits = near[riser.contains(near)] if len(near) else near
         bad |= report(f'{"front" if end > 0 else "rear"} shoulder vs riser', hits)
-        # 3b. shoulder vs TRUNK: everything reaching inside the end face
-        # (|x| < 63.4) must be the flange floor FEET on their designed
-        # seats — trunk (|x| 54..63.5, |y| 37.5..46.5, floor band) — or the
-        # D456 insert pads / battery-lead notch fillers in the end
-        # aperture (open space, contains() never true there anyway).
+        # 3b. shoulder vs TRUNK: nothing may reach inside the end face
+        # (|x| < 63.4). Until 2026-12-25 this dropped the floor-feet box as "feet
+        # seats", which hid all four feet running into the trunk's end ribs. The
+        # feet are gone; no exclusion is left here.
         inside = p[np.abs(p[:, 0]) < 63.4]
         hits = inside[trunk.contains(inside)] if len(inside) else inside
-        if len(hits):
-            seat = ((np.abs(hits[:, 0]) > 53.9) & (np.abs(hits[:, 0]) < 63.5)
-                    & (np.abs(hits[:, 1]) > 37.4) & (np.abs(hits[:, 1]) < 46.6)
-                    & (hits[:, 2] > -0.1) & (hits[:, 2] < 8.2))
-            hits = hits[~seat]
-        bad |= report(f'{"front" if end > 0 else "rear"} shoulder vs trunk '
-                      f'(feet seats excluded)', hits)
+        bad |= report(f'{"front" if end > 0 else "rear"} shoulder vs trunk', hits)
 
     # ---- 3c. SW1 switch BODY clearance (#377, 2026-08-15) ----------------------
     # The cutout does more than remove material: it puts 37 mm of SWITCH into
@@ -1383,44 +1437,42 @@ def main():
     # 2026-07-11); build_all.sh has rendered head_ear/head_ear_L/skid_rail
     # since 2026-07-08/07-06 but nothing ever checked them. -----------------
     print('-- case 15 (LA-22a): head_ear / skid_rail / mirrored-LEFT shoulder --')
-    # head.scad: heat-set bore = translate([ex, sy*10, CROWN_Z0+7-6.2])
-    # cylinder(d=4.0, h=6.2+EPS) -- CROWN_Z0=124, so the bore spans z
-    # 124.8..131.05 (from the pad TOP z131 down to a BLIND floor at 124.8,
-    # only 0.8mm above CROWN_Z0=124). head_ear.scad's clearance bore
-    # (translate([ex,10,PAD_Z-EPS]) cylinder(d=M3_CLEAR,h=4+2*EPS), PAD_Z=131)
-    # spans z 130.95..135.05 through the foot flange. The two bores meet
-    # at the pad top (z~131) and share the same (ex, sy*10) axis.
+    # head.scad: heat-set bores at EAR_BOLTS, z 126.3..131 (blind floor 2.3
+    # above CROWN_Z0=124; was 4.2 deep). head_ear.scad's clearance bore spans
+    # z 130.95..135.05 through the foot flange. They meet at the pad top
+    # (z~131) and share an axis. Whether a DRIVER reaches them: access_check.py.
     EAR_BOLT_Z0, EAR_BOLT_Z1 = 130.95, 135.05
-    EAR_FLOOR_Z0, EAR_FLOOR_Z1 = 124.05, 124.7   # the 0.8mm blind floor below the heat-set
+    EAR_FLOOR_Z0, EAR_FLOOR_Z1 = 124.05, 126.2   # the 2.3mm blind floor below the heat-set
     EAR_WALL_R = 2.3                              # just past the Ø4 bore's own 2mm radius
     EAR_WALL_Z = 128.0                             # mid-bore
     for side, ear_file, sy in (('R', 'head_ear.stl', 1), ('L', 'head_ear_L.stl', -1)):
         ear = trimesh.load(ear_file)
-        for ex in (77, 83):
+        for ex, ey in EAR_BOLTS:
+            ey *= sy
             # ear's own M3 clearance bore must be OPEN through its foot flange
-            pts = np.array([[ex, sy * 10, z]
+            pts = np.array([[ex, ey, z]
                             for z in np.linspace(EAR_BOLT_Z0 + 0.3, EAR_BOLT_Z1 - 0.3, 6)])
             n = int(ear.contains(pts).sum())
             tag = 'OK  ' if n == 0 else 'FAIL'
-            print(f'{tag}  head_ear_{side} bolt clearance x={ex} y={sy * 10:+d}: '
+            print(f'{tag}  head_ear_{side} bolt clearance x={ex} y={ey:+d}: '
                   f'{n}/{len(pts)} axis pts land in solid')
             bad |= n > 0
             # matching head heat-set: the blind floor below the bore, AND
             # the wall material just past the bore's own radius, must both
             # be SOLID -- otherwise the insert has nothing to bite into
             # (same concern AUD-12/case 14 caught for the head-boss inserts).
-            pts = np.array([[ex, sy * 10, z]
+            pts = np.array([[ex, ey, z]
                             for z in np.linspace(EAR_FLOOR_Z0, EAR_FLOOR_Z1, 5)])
             n = int(head.contains(pts).sum())
             tag = 'OK  ' if n == len(pts) else 'FAIL'
-            print(f'{tag}  head heat-set floor under ear_{side} x={ex} y={sy * 10:+d}: '
+            print(f'{tag}  head heat-set floor under ear_{side} x={ex} y={ey:+d}: '
                   f'{n}/{len(pts)} axis pts land in solid')
             bad |= n < len(pts)
-            ring = np.array([[ex + EAR_WALL_R * np.cos(a), sy * 10 + EAR_WALL_R * np.sin(a),
+            ring = np.array([[ex + EAR_WALL_R * np.cos(a), ey + EAR_WALL_R * np.sin(a),
                              EAR_WALL_Z] for a in np.linspace(0, 2 * np.pi, 8, endpoint=False)])
             n = int(head.contains(ring).sum())
             tag = 'OK  ' if n == len(ring) else 'FAIL'
-            print(f'{tag}  head heat-set wall under ear_{side} x={ex} y={sy * 10:+d}: '
+            print(f'{tag}  head heat-set wall under ear_{side} x={ex} y={ey:+d}: '
                   f'{n}/{len(ring)} ring pts land in solid')
             bad |= n < len(ring)
         # L2 / D456 clearance: the ear panel leans up/out from the rear pad --
@@ -1464,8 +1516,12 @@ def main():
     fp_f = fp[~seatp]
     hits = fp_f[trunk.contains(fp_f)]
     bad |= report('floor plate vs trunk (seat excluded)', hits)
-    hits = fp[box.contains(fp)]
-    bad |= report('floor plate vs stack envelope', hits)
+    # The buck posts (z 5.9..9.9, 2026-12-25) stand inside this box on purpose: it is a plain
+    # box over the whole stack. What they meet in there is checked for real just below, and
+    # with every component solid in ../mate_audit.py.
+    fp_e = fp[~((fp[:, 2] > FLOOR_TOP_Z - 0.2) & (fp[:, 2] < BUCK_SEAT_Z + 0.05))]
+    hits = fp_e[box.contains(fp_e)]
+    bad |= report('floor plate (buck posts excluded) vs stack envelope', hits)
     hits = fp[pack.contains(fp)]
     bad |= report('floor plate vs battery pack', hits)
 
@@ -1524,8 +1580,9 @@ def main():
           f'[standoff={STANDOFF_FLOOR_MM}mm]')
     bad |= not ok
 
-    hits = pbp[plate.contains(pbp)]
-    bad |= report('power board vs floor plate', hits)
+    pbp_f = pbp[np.abs(pbp[:, 2] - BUCK_SEAT_Z) > 0.05]    # the buck cards rest on the posts here
+    hits = pbp_f[plate.contains(pbp_f)]
+    bad |= report('power board vs floor plate (buck seat excluded)', hits)
 
     pb_floor = pbp[pbp[:, 2] < 10.0]     # z0..3.9 stock-floor band only
     hits = pb_floor[trunk.contains(pb_floor)] if len(pb_floor) else pb_floor
@@ -1576,18 +1633,10 @@ def main():
                   f"(STATUS.md) -- caliper before trusting this margin")
 
     # (d) trunk rear corner slabs (POSTS, z24.5..47.2 -- distinct from the
-    # z0..3.9 stock floor above): same known-zone logic as case 2, but run
-    # against the REAL board (only J1, the XT60 battery-in connector, is
-    # close enough to the rear edge + tall enough to reach the zone).
+    # z0..3.9 stock floor above), against the REAL board
     pb_near = pbp[(pbp[:, 0] < -45) & (np.abs(pbp[:, 1]) > 20) & (pbp[:, 2] > 20)]
     hits = pb_near[trunk.contains(pb_near)] if len(pb_near) else pb_near
-    known = in_zone(hits, EXPECTED_STACK_ZONE) if len(hits) else np.array([], bool)
-    if len(hits) and known.all():
-        print(f'HIT   power board vs trunk REAR corner slab: {len(hits)} pts — '
-              f'KNOWN (J1 XT60 connector; same x<=-60.5 trim as case 2)')
-    else:
-        bad |= report('power board vs trunk REAR corner slab OUTSIDE the known zone',
-                      hits[~known] if len(hits) else hits)
+    bad |= report('power board vs trunk rear corner slab', hits)
 
     # (e) logic board B.Cu underside (3x 0.6mm 0603 resistors -- the only
     # B.Cu parts on this board, the parsed parts reaching lowest into the
@@ -1722,56 +1771,13 @@ def main():
     hits = podp[box.contains(podp)]
     bad |= report('control pod vs mezzanine stack envelope', hits)
 
-    # -- case_slot_grommet (TPU -Y CASE_SLOT edge liner, #41 follow-up) vs the
-    # REAL neighboring hardware it has to clear: the cradle uprights + -y tie
-    # rail (jetson_case_mount.stl), both clamp bars, and the official case
-    # envelope. These are all real, unaffected meshes -- any hit here is a
-    # genuine design collision, hard-failed like every other case-12 pair.
-    grommet = trimesh.load('case_slot_grommet.stl')
-    grp = sample(grommet, 6000, 1500, seed=9)
-    hits = grp[cradle.contains(grp)]
-    bad |= report_depth('case_slot_grommet vs cradle (jetson_case_mount)',
-                        hits, cradle, noise_mm=NOISE_PART_MM)
-    for side, bar in (('+y', clamp_bar_R), ('-y', clamp_bar_L)):
-        hits = grp[bar.contains(grp)]
-        bad |= report_depth(f'case_slot_grommet vs clamp bar ({side})',
-                            hits, bar, noise_mm=NOISE_PART_MM)
-    hits = grp[case.contains(grp)]
-    bad |= report('case_slot_grommet vs official case envelope', hits)
-
-    # WARN (informational, does not fail the gate): riser_bay.scad's
-    # CASE_SLOT cut (rounded_slot(..., r=4) on a 4.5mm-wide slot) blows out
-    # past its own documented bounds -- see case_slot_grommet.scad's header
-    # FLAG for the full writeup. Quantify it every gate run so it stays
-    # visible until riser_bay.scad gets the r-fix: what fraction of the
-    # grommet's own volume actually lands inside SOLID riser material in
-    # the CURRENT (unfixed) mesh -- low means the liner has nothing to grip.
-    lo, hi = grommet.bounds
-    rng = np.random.default_rng(9)
-    gvol = rng.uniform(lo, hi, (20000, 3))
-    gvol = gvol[grommet.contains(gvol)][:4000]
-    grip_frac = float(riser.contains(gvol).mean()) if len(gvol) else 0.0
-    # The CASE_SLOT r=4 blowout is FIXED (riser_bay.scad 2026-07-10, slot
-    # widened to 9mm). This liner is an EDGE CLIP (spine + one bottom leg over
-    # a 4mm deck edge), NOT a closed-bore grommet -- most of its volume is the
-    # exposed cable channel in the slot VOID by design, so "% inside solid"
-    # caps well under 100%. The old ">85%" target was carried over from the
-    # closed-bore grommet_insert intuition and is not meaningful here. Primary
-    # retention = the zip-tie tab (per the .scad header); spine interference +
-    # bottom leg are secondary. Report FYI; only flag if implausibly low.
-    # grip% is an INVERTED proxy for this open edge liner: more overlap = the
-    # leg jammed deeper into the rigid skirt = LESS installable, not more
-    # secure. Retention is the zip-tie tab by design, so this NEVER gates --
-    # pure FYI (LEG_REACH is sized for installability, which reads ~12%).
-    print(f'NOTE  case_slot_grommet edge-clip: {grip_frac * 100:.0f}% of its '
-          f'volume overlaps solid riser (leg backstops on the skirt inner face; '
-          f'the rest is the exposed cable channel + bay air, by design). '
-          f'grip% is an inverted proxy — retention = the zip-tie tab. FYI only.')
+    # (case_slot_grommet checks RETIRED 2026-12-25 with the part; the Jetson
+    #  cable path is gated in access_check.py now)
 
     # ---- 13. DERIVED TRUNK (trunk.scad/trunk_build.py) hole alignment -----------
-    # trunk.stl replaces the stock mesh with 10 modeled clearance/CSK bores
-    # (battery mount x6, shoulder-foot CSK x4) so nothing is drilled at
-    # assembly; the shoulder-flange end-wall bores (x8) are ALREADY stock
+    # trunk.stl replaces the stock mesh with modeled clearance bores (battery
+    # mount x6, end ribs x4) and 4 end-corner cuts, so nothing is drilled at
+    # assembly; the upper shoulder-screw bores (x4) are ALREADY stock
     # (measured — see trunk.scad header + measure_trunk.py + README.md "What
     # the trunk ACTUALLY is") and are checked here too, purely as a
     # regression guard (a stock-mesh swap or a shoulder.scad rev could move
@@ -1779,7 +1785,7 @@ def main():
     # case: proof the modeled bores sit exactly on each mating part's own
     # bolt axis, not just that "a hole" exists somewhere nearby.
     print('-- case 13: derived trunk (trunk.stl) hole alignment --')
-    trunk_holes = trimesh.load('trunk.stl')
+    trunk_holes = trunk
 
     def axis_open(mesh, pts, label):
         inside = mesh.contains(pts)
@@ -1797,25 +1803,14 @@ def main():
             bad |= axis_open(trunk_holes, pts,
                               f'battery bolt axis bx={bx:+d} sy={sy:+d}')
 
-    # SET 2 — shoulder-foot CSK, 4x M3x14 (leg_v6/shoulder.scad
-    # FOOT_BOLT_X/Y, transformed via the front/rear S2T placements),
-    # vertical bore through the same floor slab.
-    for (wx, wy) in FOOT_XY:
-        pts = np.array([[wx, wy, z] for z in np.linspace(0.3, 3.6, 6)])
-        bad |= axis_open(trunk_holes, pts,
-                          f'shoulder-foot bolt axis x={wx:+.1f} y={wy:+.1f}')
+    # SET 6 — board standoff pilots, on the floor plate's own pattern
+    for x, y in STANDOFF_XY:
+        pts = np.array([[x, y, z] for z in np.linspace(0.3, 3.6, 6)])
+        bad |= axis_open(trunk_holes, pts, f'standoff pilot axis ({x},{y})')
 
-    # SET 3 — shoulder-flange end-wall clearance, 8x M3 (leg_v6/shoulder.scad
-    # TRUNK_HOLE_X/Z) — ALREADY STOCK, regression guard only. Bore axis runs
-    # fore-aft (world x) through the end wall/boss near the trunk edge.
-    for x_span in (np.linspace(57.5, 63.0, 6), np.linspace(-63.0, -57.5, 6)):
-        end = 'F' if x_span[0] > 0 else 'R'
-        for sx in (1, -1):
-            for hz in (5.0, 24.0):
-                pts = np.array([[x, sx * 51.75, hz] for x in x_span])
-                bad |= axis_open(trunk_holes, pts,
-                                  f'shoulder-flange bolt axis end={end} '
-                                  f'y={sx * 51.75:+.2f} z={hz:.1f}')
+    # SETS 2 and 3 — the shoulder screws: whole joint, not only "a hole exists"
+    bad |= shoulder_joint_checks(trunk_holes)
+    bad |= leg_fold_checks(trunk_holes)
 
     # ---- 14. HEAD-BOSS <-> NECK-BRACKET bolt-axis alignment (AUD-12,
     # 2026-07-10, gate hardening) --------------------------------------------

@@ -86,7 +86,13 @@ HFE_Z     = -9.5;
 FEMUR_MID = 33.8;
 
 BLK_X  = CASE_HW + CLR_POCKET + WALL;     // ±15.85
-BLK_Y0 = -HORN_Z1;                        // -17.2 front (horn-face plane)
+BLK_Y0 = -HORN_Z1 + 1.35;                 // -16.4 front rim. ~~-HORN_Z1~~: that was
+                                          // coplanar with shoulder_plate's fixed
+                                          // face, 0.00 gap while this part rolls;
+                                          // the plate also pulls in 0.4 when its
+                                          // recess seats on the horn (2026-12-25).
+                                          // Case top 14.7, so the rim still locates.
+PAD_Y0 = -HORN_Z1 - 0.8;                  // strap pad faces, unmoved
 BLK_YF = -FLOOR_BOT;                      // +22.2 rear (floor bottom)
 
 ARM_IN_X1  = FEMUR_MID - HORN_Z1;            // 16.05 (femur horn seat face;
@@ -101,6 +107,8 @@ ARM_IN_X1  = FEMUR_MID - HORN_Z1;            // 16.05 (femur horn seat face;
 ARM_OUT_X0 = FEMUR_MID - YOKE_BOT_IN;        // 56.2 (femur floor bottom +0.2)
 ARM_OUT_X1 = ARM_OUT_X0 + ARM_THK;           // 60.2
 ARM_HALF_YZ = 16;
+HORN_SEAT_OUT = FEMUR_MID - (CASE_HW + CLR_POCKET);  // haa pocket wall, x 12.85
+HORN_DRIVER_D = 4.4;                         // 2 mm hex driver shaft O4 + 0.4
 BRIDGE_Z0  = 7.4;                            // femur disc sweep tops at 6.35; raised 0.5 after a corner graze at the sweep gate
 
 // ---------------------------------------------------------------------------
@@ -431,7 +439,7 @@ module coax_v6() {
             // it to ~6 MPa. That is precisely why option C's joint carries its
             // moment through a mortise/tenon in BEARING rather than through
             // bolt tension across a printed split line.
-            // front strap pads (0.8 proud of BLK_Y0). NB since rev 3 moved the
+            // front strap pads (0.8 proud of the horn plane). NB since rev 3 moved the
             // horn seat 17.2->17.75 the case's top cap ridge (CAP_TOP 17.4)
             // sits 0.35 BEHIND that plane, so the strap lands 1.15 clear of
             // the cap, not 0.6 as the pre-rev-3 comment here implied — that is
@@ -441,8 +449,13 @@ module coax_v6() {
             // outboard edge held to x15.6: at 16.6 it grazed the femur rim
             // plane at full hip swing (sweep-gate find)
             for (sx = [-1, 1])
-                translate([min(sx*12.6, sx*15.6), BLK_Y0 - 0.8, -36])
-                    cube([3, 0.8 + EPS, 10]);
+                translate([min(sx*12.6, sx*15.6), PAD_Y0, -36])
+                    cube([3, BLK_Y0 - PAD_Y0 + EPS, 10]);
+            // the block face stays at the horn plane here: the zip bore needs the
+            // full BLK_X width around it, or the tie slips out sideways
+            for (sx = [-1, 1])
+                translate([min(sx*12.6, sx*BLK_X), -HORN_Z1, -36])
+                    cube([BLK_X - 12.6, BLK_Y0 + HORN_Z1 + EPS, 10]);
         }
 
         // ---- HAA pocket: spline = Y axis, horn -Y, bulk down ----
@@ -504,7 +517,7 @@ module coax_v6() {
         // exit here, since the notch is the thing both bores actually rely
         // on. TRIMESH-PROBED clear end-to-end on both sides post-fix.
         for (sx = [-1, 1])
-            translate([sx*(14.25 + ZIP_Y_OUT), BLK_Y0 - 0.8 - EPS, -31])
+            translate([sx*(14.25 + ZIP_Y_OUT), PAD_Y0 - EPS, -31])
                 rotate([-90, 0, 0])
                     cylinder(d = ZIP_BORE_D, h = 39.6);
 
@@ -531,12 +544,34 @@ module coax_v6() {
             // 2026-08-11: three horn bolts go in, the top-left one does not.
             // Cut at all four so the intent is explicit and a future geometry
             // move cannot silently recreate it; three of them are no-ops today.
-            // ISO 7380 M3 button is O5.7 x 1.65 (fastener-schedule.md:102).
+            // ~~ISO 7380 M3 button, O5.7 x 1.65~~ -> M3x5 COUNTERSUNK (ISO 10642),
+            // 2026-12-25: the HAA servo's case sits 0.45 off this seat, so a
+            // button head stood 1.2 mm inside the servo. The cone takes the whole
+            // head below the pocket wall. 2.8 grip -> 2.2 thread in the 2.4 disc
+            // (M3x6 would run through the disc).
             for (a = [45 : 90 : 315])
-                rotate([0, 0, a]) translate([HORN_BCD/2, 0,
-                                             YOKE_TOP_IN + ARM_THK - EPS])
-                    cylinder(d = 6.3, h = 2.2 + EPS);
+                rotate([0, 0, a]) translate([HORN_BCD/2, 0, 0]) {
+                    translate([0, 0, HORN_SEAT_OUT - 1.5])
+                        cylinder(d1 = M3_CLEAR, d2 = M3_CLEAR + 3.0, h = 1.5);
+                    translate([0, 0, HORN_SEAT_OUT - EPS])
+                        cylinder(d = M3_CLEAR + 3.0,
+                                 // 2.2 -> 3.2, 2026-12-25: the a=45 post is 3.27 deep and
+                                 // 2.2 stopped 0.3 short of open air. That skin kept the
+                                 // bench's top-left screw out after the first relief too.
+                                 h = YOKE_TOP_IN + ARM_THK + 3.2 - HORN_SEAT_OUT);
+                }
         }
+        // HORN-SCREW DRIVER HOLES (2026-12-25, assembly_check.py). The pocket is
+        // 25.7 deep in line with these screws, so no straight driver fits inside it,
+        // and a hex key turned only 60-80 deg a stroke. Four holes through the far
+        // wall let a 2 mm driver (or the long arm of the key) come in from outside,
+        // before the haa servo goes in. The low-Y/top hole runs into the vent window
+        // on purpose: apart, the two left a sliver of wall.
+        for (dy = [-1, 1], dz = [-1, 1]) hull()
+            for (drop = (dy < 0 && dz > 0) ? [0, 3] : [0])
+                translate([-17, HFE_Y + dy * HORN_BCD / 2 * cos(45),
+                           HFE_Z + dz * HORN_BCD / 2 * sin(45) - drop])
+                    rotate([0, 90, 0]) cylinder(d = HORN_DRIVER_D, h = 8);
         //
         // #226 option C: coax_hfe_bore() / coax_hfe_ear_channel() /
         // coax_hfe_fastener_neg() are GONE -- they existed only to make room
@@ -615,6 +650,11 @@ module coax_v6() {
         for (sx = [-1, 1])
             translate([sx * 7, 17, -36]) rotate([0, sx*90, 0])
                 cylinder(d = 3.2, h = BLK_X - 6);
+        // Tie groove in both side walls, from that hole down to the bottom edge
+        // (2026-12-25). The hip servo sits 0.8 mm from the inboard wall and a 2.5 mm tie is
+        // 1.1 thick, so on that side no tie could pass. An already printed coax: file it.
+        for (mx = [0, 1]) mirror([mx, 0, 0])
+            translate([BLK_X - 1.4, 17 - 1.7, -45]) cube([3, 3.4, 9]);
 
         // HAA connector-bay zip anchor (LA-29, cable-management review
         // 2026-07-16): HFE (femur x44/x52/x84) and KFE (tibia x44/x62/x84)

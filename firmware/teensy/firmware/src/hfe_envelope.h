@@ -5,17 +5,17 @@
 // far a leg may fold depends on where that leg's HIP is. Measured on the
 // chassis gate (nova_ops.rom_envelope), front leg:
 //
-//     haa   0 -> fold cap +66.4 deg
-//     haa -15 -> fold cap +12.3 deg      leg tucked inboard, under the LiPo
+//     haa   0 -> fold cap +59.2 deg     (2026-12-25)
+//     haa -15 -> fold cap +14.3 deg      leg tucked inboard, under the LiPo
 //
 // (Those are the HOST's numbers, i.e. the table with rom_envelope.MARGIN_DEG
 // applied — 1.5 deg since 2026-08-06, covering the producer's measured sampling
-// scatter. The raw table cells are 67.9 and 13.8; what gets published here is
+// scatter. The raw table cells are 60.7 and 15.8; what gets published here is
 // the margined pair, so quote the margined pair.)
 //
 // A scalar cap is therefore permissive exactly where the hazard is. One that
-// covered the whole legal haa range would have to be +12.3, which deletes the
-// gait (the trot peaks at +59.4). So the bound has to see posture.
+// covered the whole legal haa range would have to be +14.3, which deletes the
+// gait (the trot peaks at +55.2). So the bound has to see posture.
 //
 // WHAT THIS IS NOT. It is not a chassis model and does no geometry. The host
 // measures the envelope, converts it to RAW COUNTS with the same rad_to_raw

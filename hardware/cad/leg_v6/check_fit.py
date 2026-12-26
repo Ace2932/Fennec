@@ -499,6 +499,17 @@ def shoulder_checks(servo, pts0):
         status = 'OK ' if n == 0 else 'HIT'
         if n and abs(ang) <= 40: bad = True   # beyond 40 = documenting stops
         print(f'   {status} haa {ang:+4d}deg: {n} pts')
+    # COAX RIM vs PLATE (2026-12-25): the sweep above counts points INSIDE a solid,
+    # so a rim lying exactly in the plate's face plane, rubbing at every angle,
+    # read 0. The plate also pulls in 0.4 when its recess seats on the horn.
+    rim = trimesh.transform_points(trimesh.sample.sample_surface(coax, 40000, seed=0)[0], base)
+    for ang in (-40, 0, 40):
+        p = trimesh.transform_points(rim, rot_about(ang, [0, 1, 0], [39.05, 0, 0]))
+        p = p[p[:, 1] > 12]
+        gap = float(trimesh.proximity.closest_point(pl, p)[1].min())
+        ok = gap >= 0.9
+        print(f"   {'OK ' if ok else 'RUB'} coax rim to plate at haa {ang:+d}: {gap:.2f}mm (want >=0.9)")
+        if not ok: bad = True
     # HAA horn SEATING (2026-07-11, user catch: "does the plate reach the coax
     # horn or float short?"): the sweep above only checks ABSENCE of
     # interpenetration, never that shoulder_plate positively SEATS on the servo
@@ -1723,7 +1734,9 @@ FASTENER_ENGAGEMENT = [
 #: NB the BCD holes are THROUGH, with 1.90mm of air behind the horn and 1.25 behind
 #: the wheel, so "engagement > disc thickness" is NOT a bottoming failure here --
 #: the screw exits into that gap. It is capped by the disc only for PULL-OUT.
-     (-1, 0, 0), 5.0, 3.0, _M3_PROBE, 2.40, 'horn disc', 2.10),
+     # M3x5 COUNTERSUNK since 2026-12-25, flush at the pocket wall: length counts
+     # from the head top, so probe outside the O6.4 cone
+     (-1, 0, 0), 5.0, 3.0, 3.35, 2.40, 'horn disc', 2.10),
     ('wheel -> HFE (coax_hfe_block)', 'coax_hfe_block.stl', 'bcd_x', (33.8, 11.6, -9.5),
      (-1, 0, 0), 8.0, 3.0, _M3_PROBE, 2.1, 'wheel disc', 1.50),
     ('horn -> KFE  (knee_arm)', 'knee_arm.stl', 'bcd_z', (47.9, 0.0, 0.0),
@@ -1900,6 +1913,7 @@ def engagement_checks():
 HFE_Y, HFE_Z = 11.6, -9.5  # hfe axis (coax.scad); FEMUR_MID = horn-face x
 FEMUR_MID = 33.8
 ARM_THK = 4.0              # horn couple channel length (leg_v6_common.scad)
+POCKET_WALL_OFF = 20.95    # horn face plane -> haa pocket wall (coax.scad HORN_SEAT_OUT 12.85)
 HORN_HEAD_H = 1.65         # ISO 7380 M3 button head height. The horn
                            # positions have NO counterbore by design, so
                            # the whole head projects into the HAA pocket
@@ -1994,6 +2008,19 @@ def horn_bolt_checks():
                       f'seat. Relieve the wall behind the arm at this BCD '
                       f'position; do NOT counterbore the arm (that steals thread '
                       f'from the 2.40mm horn disc).')
+                continue
+            # COUNTERSINK (2026-12-25). The clear head room above is not enough: that
+            # room is the HAA servo's, whose case sits 0.45 off the pocket wall. A
+            # button head there stood 5-30 mm3 inside the servo. The head must sink
+            # into the arm: open at r 2.95 just below the wall, solid at r 2.95 two
+            # mm down (else the screw has no seat left).
+            wall = sx * (FEMUR_MID - POCKET_WALL_OFF)
+            cone = lambda d, m=m, y=y, z=z: contains_chunked(m, np.column_stack(  # noqa: E731
+                [np.full(8, wall + sx * d), y + 2.95 * np.cos(ang), z + 2.95 * np.sin(ang)])).sum()
+            if cone(0.15) or cone(2.0) < 8:
+                bad = True
+                print(f'HEAD  {part}: horn bolt a={a:3d}: no countersink at the pocket wall '
+                      f'x={wall:.2f} -- the head stands inside the HAA servo')
                 continue
             free = 12.0
             if blocked:

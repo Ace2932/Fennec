@@ -11,6 +11,9 @@ knee was folding away from the chassis.
 
 CONVENTIONS
   * haa/hfe/kfe are CANONICAL (leg_ik frame): +haa = OUTBOARD for every leg.
+  * The table's hfe AND kfe axes are LEG-LOCAL; hfe_bounds() converts both. The
+    kfe half was missing until 2026-12-25: every front leg was looked up with its
+    knee bent the other way (see _kfe_to_leg_local).
   * Bounds are returned in RADIANS.
   * Lookup is CONSERVATIVE: a query between grid cells takes the TIGHTEST bound
     of the enclosing cells (max of the lows, min of the highs), and a query
@@ -69,7 +72,7 @@ from nova_ops.rom_envelope_table import ENVELOPE, HAAS, KFES
 # bisection's advertised ~0.08 deg resolves the SCAN, not the cloud.
 #
 # 1.5 covers the measured max with room. Cost is 1.5 deg of fold headroom; the
-# trot peak (+59.4 at haa 0) still clears by 5.4 deg.
+# trot peak (+55.2 at haa 0) still clears by 4.0 deg (2026-12-25).
 MARGIN_DEG = 1.5
 
 #: The ONE front/rear partition in this module. Everything end-keyed reads it —
@@ -137,6 +140,19 @@ def _to_canonical(leg: str, lo: float, hi: float) -> Tuple[float, float]:
     return lo, hi
 
 
+def _kfe_to_leg_local(leg: str, kfe: float) -> float:
+    """Canonical/URDF kfe -> the table's kfe axis. Same flip as _to_canonical's,
+    on the other ends: the CAD leg frame has its pitch axis pointing the opposite
+    way at front and rear, and its knee axis opposite to its hip axis.
+
+    MEASURED 2026-12-25 against leg_ik: over 240 trot poses the CAD foot lands on
+    the kinematic foot to 0.0 mm this way and misses by 211.6 mm with the front
+    sign left alone. hfe_envelope.frame_check() repeats that on every
+    regeneration, through this very function.
+    """
+    return kfe if leg in REAR_ENDS else -kfe
+
+
 def _end_bounds(end: str, haa_deg: float, kfe_deg: float) -> Tuple[float, float]:
     ia, ib = _bracket(HAAS, haa_deg)
     ka, kb = _bracket(KFES, kfe_deg)
@@ -164,7 +180,7 @@ def hfe_bounds(leg: Optional[str], haa: float, kfe: float) -> Tuple[float, float
     ends = (leg,) if leg in ENVELOPE else tuple(ENVELOPE)
     lo, hi = -1e9, 1e9
     for end in ends:
-        e_lo, e_hi = _end_bounds(end, haa_deg, kfe_deg)
+        e_lo, e_hi = _end_bounds(end, haa_deg, _kfe_to_leg_local(end, kfe_deg))
         e_lo, e_hi = _to_canonical(end, e_lo, e_hi)  # leg-local -> canonical
         lo, hi = max(lo, e_lo), min(hi, e_hi)
     # BACK OFF from the measured FIRST-CONTACT boundary. The table is raw

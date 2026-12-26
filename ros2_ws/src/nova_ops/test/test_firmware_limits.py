@@ -394,7 +394,7 @@ def test_firmware_window_is_NEVER_looser_than_the_host_gate(sign):
     import math
 
     from nova_ops.rom_envelope import hfe_bounds
-    from nova_ops.rom_envelope_table import HAAS, KFES
+    from nova_ops.rom_envelope_table import HAAS
     from nova_ops.safety_envelope.firmware_limits import (
         HFE_ENV_STRIDE, build_hfe_envelope_data, rad_to_raw,
     )
@@ -419,7 +419,9 @@ def test_firmware_window_is_NEVER_looser_than_the_host_gate(sign):
                     sel = body[o:o + HFE_ENV_STRIDE]
                     break
             assert sel is not None, (leg, haa_deg, haa_raw)
-            for kfe_deg in KFES:
+            # every knee angle the knee limit allows, in steps finer than the table.
+            # Literal on purpose: read from limits.py it would follow a mistake there.
+            for kfe_deg in range(-109, -4):
                 g_lo, g_hi = hfe_bounds(leg, math.radians(haa_deg),
                                         math.radians(kfe_deg))
                 a = rad_to_raw(g_lo, calib[hfe_id])
@@ -429,10 +431,49 @@ def test_firmware_window_is_NEVER_looser_than_the_host_gate(sign):
                 assert sel[3] <= host_hi + 1e-6, (leg, haa_deg, kfe_deg, sel)
 
 
-def test_the_trot_has_a_SMALL_BUT_REAL_inboard_haa_tolerance():
-    """How much inboard haa drift the trot survives. MEASURED, and it is tight.
+def test_the_knee_limit_the_window_relies_on_is_really_that():
+    """build_hfe_envelope_data drops knee angles the knee limit refuses. That is only
+    safe while the limit is one-sided and the firmware has it."""
+    import math
 
-    History: the coarse haa grid put the nearest inboard sample at -5, so
+    from nova_ops.rom_envelope import hfe_bounds
+    from nova_ops.safety_envelope import load_default_limits
+    from nova_ops.safety_envelope.firmware_limits import (
+        HFE_ENV_STRIDE, build_hfe_envelope_data, rad_to_raw,
+    )
+
+    lim = load_default_limits()
+    for kfe_id in (3, 6, 9, 12):
+        assert math.degrees(lim.get(kfe_id).lower) == pytest.approx(-109, abs=0.2)
+        assert math.degrees(lim.get(kfe_id).upper) == pytest.approx(-5, abs=0.2)
+
+    # a knee with no calibration has no limit in the firmware: every row counts, so
+    # that leg's window must also respect a knee bent FORWARD
+    calib = _full_calib()
+    full = build_hfe_envelope_data(calib)
+    del calib[3]
+    part = build_hfe_envelope_data(calib)
+    n = int(full[0])
+    fwd = rad_to_raw(hfe_bounds("FL", 0.0, math.radians(109))[1], calib[2])
+    at0 = [b for b in range(n)
+           if part[1 + b * HFE_ENV_STRIDE] <= 2048 <= part[2 + b * HFE_ENV_STRIDE]]
+    assert at0
+    for b in at0:
+        o = 1 + b * HFE_ENV_STRIDE
+        assert part[o + 3] <= fwd + 1e-6 < full[o + 3], (part[o + 3], fwd, full[o + 3])
+    # the other three legs did not change
+    assert part[1 + n * HFE_ENV_STRIDE:] == full[1 + n * HFE_ENV_STRIDE:]
+
+
+def test_the_trot_survives_10_deg_of_inboard_haa_and_not_12():
+    """How much inboard haa drift the trot survives. MEASURED.
+
+    2026-12-25: 10 deg. The ~0.5 deg below was read off the row of a knee bent
+    FORWARD (see rom_envelope._kfe_to_leg_local); with the knee as built, and with
+    shoulder and trunk in the table, the cap is 59.2 at haa 0, 58.4 at -10, 14 at -12.
+    The trot peaks at 55.2 (60 mm stride, measured from trot.all_feet below), not 59.4.
+
+    Superseded history: the coarse haa grid put the nearest inboard sample at -5, so
     conservative bracketing projected that cell's 56.7 cap across the whole
     span and the gate appeared to clip the trot at haa -0.001 -- a 0.001 deg
     knife-edge. #181 regenerated the table with samples at -1, -0.5 and the
@@ -456,18 +497,25 @@ def test_the_trot_has_a_SMALL_BUT_REAL_inboard_haa_tolerance():
 
     from nova_ops.rom_envelope import hfe_bounds
 
-    TROT_PEAK = 59.4
-    KFE = math.radians(-98.8)
+    from nova_locomotion.gait.trot import TrotParams, all_feet
+    from nova_locomotion.kinematics.leg_ik import (
+        KNEE_FORWARD, LEG_SIDE, LegParams, solve_side,
+    )
+
+    peak, knee = max(
+        solve_side(LEG_SIDE[leg], all_feet(i / 240, TrotParams())[leg],
+                   LegParams(), KNEE_FORWARD[leg])[1:]
+        for leg in ("FL", "FR") for i in range(240))
+    peak = math.degrees(peak)
+    assert peak == pytest.approx(55.2, abs=0.1)
 
     def cap(haa_deg):
-        return math.degrees(hfe_bounds("FL", math.radians(haa_deg), KFE)[1])
+        return math.degrees(hfe_bounds("FL", math.radians(haa_deg), knee)[1])
 
-    assert cap(0.0) > TROT_PEAK, cap(0.0)
-    assert cap(-0.5) > TROT_PEAK, cap(-0.5)          # the tolerance is real
-    assert cap(-0.75) < TROT_PEAK, cap(-0.75)        # and it is bounded
-    assert cap(-1.0) < TROT_PEAK, cap(-1.0)
     # the margin where it holds is worth having, not a rounding artefact
-    assert cap(-0.5) - TROT_PEAK > 5.0, cap(-0.5)
+    for haa_deg in (0.0, -0.5, -1.0, -5.0, -10.0):
+        assert cap(haa_deg) - peak > 3.0, (haa_deg, cap(haa_deg))
+    assert cap(-12.0) < peak, cap(-12.0)              # and it is bounded
 
 
 def test_deep_inboard_haa_plus_deep_fold_is_REFUSED():

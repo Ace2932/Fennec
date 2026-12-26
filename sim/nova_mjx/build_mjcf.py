@@ -39,13 +39,14 @@ KFE_TO_FOOT = (0.0, 0.0305, -0.1290)           # tibia length; y by reflect
 # joint limits (rad) — chassis gate ROM
 HAA_IN, HAA_OUT = 0.262, 0.698
 #: hfe caps, named by DIRECTION RELATIVE TO THE TRUNK, not by sign.
-#:   HFE_FOLD (0.873 = 50 deg) — TOWARD the trunk. The conservative chassis
-#:     scalar: worst case over the whole legal haa range (+51.7 at haa +40,
-#:     kfe -109; hardware/cad/chassis/hfe_envelope.py).
+#:   HFE_FOLD (0.872 = 49.96 deg) — TOWARD the trunk. The gate stops a rear thigh
+#:     at 50.0 at haa 0 / kfe -109 since the trunk is in the table (2026-12-25), and
+#:     0.873 was 50.02. NOT the worst case over haa: inboard roll is tighter (37 at
+#:     10 deg, rear) and this model does not know it.
 #:   HFE_EXT  (1.501 = 86 deg) — AWAY from the trunk. Mechanical: leg
 #:     self-collision at 93 deg (LA-19) minus a 7 deg margin.
 #: These are NOT the URDF's numbers and deliberately so — see hfe_range().
-HFE_FOLD, HFE_EXT = 0.873, 1.501
+HFE_FOLD, HFE_EXT = 0.872, 1.501
 KFE = 1.9
 EFF_HIP, EFF_LEG = 2.9, 1.8                     # N*m stall torque (datasheet)
 # No-load speed caps (rad/s): leg 7.5V bench (peak 1800 raw = 2.76), hip 12V
