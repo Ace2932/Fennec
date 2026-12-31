@@ -199,19 +199,48 @@ HORN_FLOAT = [('roll_horn', 'plate', (-1, 0, 0)), ('pitch_horn', 'hip_block', (0
               ('knee_horn', 'knee_arm', (0, -1, 0))]      # .4: the locating recess over the disc face
 SEAT_AIR = [('roll_servo', 'hip_block'), ('pitch_servo', 'thigh'), ('knee_servo', 'shin')]     # .1
 STRAP_AIR = [('hip_strap', 'roll_servo', 1.55), ('knee_strap', 'knee_servo', .9)]
-TOE_OFF_AIR = .86     # flat floor to shoe at the end of the stance: the shoe is not round about the foot post
+# Absolute numbers, so a moved part is caught and not only a changed difference.
+HIP_X = 141.2 - 129.6      # pitch axis ahead of the roll origin: the corner table in leg_v6/README.md
+# mm from the foot post down to the lowest point of the shoe, rear foot, at touchdown and toe-off.
+# The shoe is round about the post over about -60..+10 deg of shin pitch as the FRONT feet carry it
+# (17.0 mm, check_shoe.py designs it at -36). The rear feet carry it turned fore-aft and stand outside.
+SHOE_DEPTH = (17.975, 17.118)
+TOE_OFF_AIR = SHOE_DEPTH[0] - SHOE_DEPTH[1]
+# The roll stop: the corner of the hip block (40 out, 16 up, radius 43.1) against the outer side
+# face of the shoulder deck, |x| 59.4 in the trunk frame, a 32 mm line. Everywhere else on the
+# shoulder the rear wall's designed 0.5 mm is nearer from 20 to 39 deg, so only the deck is measured.
+DECK_Y = 59.4 - 39.05      # that face, outboard of the roll axis
+DECK_GAP = {38.: 1.320, mo.HAA_SHOWN: .667}
 
 
-def rolled_gap(raw, haa):
-    """mm between the hip block and the shoulder with the leg rolled to haa degrees"""
+def deck_of(shoulder):
+    box = m3.Manifold.cube([170, DECK_Y - 10 + 1, 6.7]).translate([-50, 10, 34.9])
+    return shoulder ^ box
+
+
+def rolled_gap(hip_block, other, haa):
+    """mm from the hip block, leg rolled to haa degrees, to `other`"""
     D = g.joints(haa, mo.STAND[1], mo.STAND[2])['hip'] @ np.linalg.inv(g.joints(0, 0, 0)['hip'])
-    return raw['hip_block'][1].transform(D[:3]).min_gap(raw['shoulder'][1], 10)
+    return hip_block.transform(D[:3]).min_gap(other, 10)
 
 
-def check_design(raw, floor, toe_off_shoe):
+def shoe_depth(shoe, q):
+    """mm from the foot post down to the lowest point of the shoe at joint angles q"""
+    D = g.joints(*q)['shin'] @ np.linalg.inv(g.joints(0, 0, 0)['shin'])
+    return (D @ [*g.FOOT, 1])[2] - shoe.transform(D[:3]).bounding_box()[2]
+
+
+def check_design(raw):
     """raw: leg_geometry.build(). Everything the step checks are not asked to see"""
+    assert abs(g.HIP[0] - HIP_X) < .01, f'hip pitch axis is at x {g.HIP[0]:.2f}, the robot has it at {HIP_X:.2f}'
     for k, v in g.mirror_errors(raw).items():
         assert v < .002, f'{k}: the L file at its place differs from the mirrored R part by {v:.2%}'
+    for a, b in MATES:
+        gap = raw[a][1].min_gap(raw[b][1], 1)
+        assert gap <= .05, f'{a} must meet {b}, but {gap:.2f} mm is between them'
+        if not any((a, b) == row[:2] for row in SHARE):
+            v = (raw[a][1] ^ raw[b][1]).volume()
+            assert v <= .05, f'{a} and {b} are in the same space ({v:.2f} mm3)'
     for a, b, most, why in SHARE:
         v = (raw[a][1] ^ raw[b][1]).volume()
         assert raw[a][0] == raw[b][0] and .05 < v <= most, f'{a} and {b} share {v:.2f} mm3, expected {why}, at most {most}'
@@ -221,12 +250,17 @@ def check_design(raw, floor, toe_off_shoe):
     for a, b, want in [(a, b, .1) for a, b in SEAT_AIR] + STRAP_AIR:
         v = raw[a][1].min_gap(raw[b][1], 10)
         assert abs(v - want) < .02, f'{a} is {v:.2f} mm from {b}, expected {want}'
-    at_limit, shown = rolled_gap(raw, mo.HAA_OUT), rolled_gap(raw, mo.HAA_SHOWN)
-    assert at_limit < .05 and shown > .3, (
-        f'hip block to shoulder is {at_limit:.3f} mm at {mo.HAA_OUT:.0f} and {shown:.3f} mm at {mo.HAA_SHOWN:.0f} deg of roll: '
-        'the page text says it is against the shoulder at the limit and clear where it stops')
-    v = toe_off_shoe.min_gap(floor, 10)
-    assert abs(v - TOE_OFF_AIR) < .03, f'at toe-off the shoe is {v:.2f} mm from the floor, expected {TOE_OFF_AIR}'
+    deck = deck_of(raw['shoulder'][1])
+    face = deck.bounding_box()[4]
+    assert abs(face - DECK_Y) < .02, f'the deck side face is at y {face:.2f}, expected {DECK_Y:.2f}'
+    v = rolled_gap(raw['hip_block'][1], deck, mo.HAA_OUT)
+    assert v < .05, f'at the roll limit the hip block is {v:.3f} mm from the deck: the page says it reaches it'
+    for haa, want in DECK_GAP.items():
+        v = rolled_gap(raw['hip_block'][1], deck, haa)
+        assert abs(v - want) < .02, f'at {haa:.2f} deg the hip block is {v:.3f} mm from the deck, expected {want}'
+    for q, want in zip((mo.STAND, mo.MOTION['Stance'](1)), SHOE_DEPTH):
+        v = shoe_depth(raw['shoe'][1], q)
+        assert abs(v - want) < .02, f'the shoe reaches {v:.3f} mm under the foot post, expected {want}'
 
 
 def clear(*pairs):
@@ -256,7 +290,7 @@ def step_text():
     t = 1 / 1.5 * slow                      # controller trot_freq 1.5 strides a second
     return {
         'Standing': ('You see the left rear leg from the outside. The front of the robot is to the left. The foot is where a step begins.', 'calculated', 2, [], KNEE_CLEAR + HIP_CLEAR + ROLL_CLEAR, True),
-        'Stance': (f'The foot is on the floor. Seen from the body it slides {step:.0f} mm back; on a real floor the body moves forward instead. Hip pitch {deg(q0[1], stand[1])}. The software keeps the foot post level, but the shoe is not round about it, so in the CAD the shoe ends {TOE_OFF_AIR:.1f} mm above a flat floor. Shown about {slow} times slower than the trot.', 'calculated', t * mo.D, [N['pitch_horn'], N['knee_horn']], KNEE_CLEAR + HIP_CLEAR, False),
+        'Stance': (f'The foot is on the floor. Seen from the body it slides {step:.0f} mm back; on a real floor the body moves forward instead. Hip pitch {deg(q0[1], stand[1])}. The software keeps the foot post level. The rear feet run on a part of the shoe that is not round about that post (the front feet do not), so in the CAD this shoe ends {TOE_OFF_AIR:.1f} mm above a flat floor. Shown about {slow} times slower than the trot.', 'calculated', t * mo.D, [N['pitch_horn'], N['knee_horn']], KNEE_CLEAR + HIP_CLEAR, False),
         'Lift': (f'The knee folds more and the foot leaves the floor. Knee {deg(stand[2], lift[2])}.', 'calculated', t * mo.S * .25, [], KNEE_CLEAR + HIP_CLEAR + [(N['shoe'], FLOOR)], False),
         'Swing': (f'The foot passes forward, up to {mo.TROT.step_height * 1000:.0f} mm high. Knee {lift[2]:.0f}° at the start, {apex:.0f}° in the middle, {swing[2]:.0f}° at the end.', 'calculated', t * mo.S * .5, [], KNEE_CLEAR + HIP_CLEAR + [(N['shoe'], FLOOR)], False),
         'Plant': (f'The foot comes down {step:.0f} mm ahead of where it left. This is the start of Stance again.', 'calculated', t * mo.S * .25, [], KNEE_CLEAR + HIP_CLEAR, True),
@@ -267,7 +301,7 @@ def step_text():
         'Thigh forward': (f'Only the hip pitch moves: the thigh swings forward, toward the middle of the body. The safety table stops it at {mo.HFE_IN:.0f}° at this knee angle, a margin short of where the leg would meet the body (not drawn).', 'drawn', 2.5, [N['pitch_horn'], N['pitch_wheel']], HIP_CLEAR, False),
         'Thigh back': (f'The thigh swings back to its limit, {mo.URDF["hfe"][1]:.0f}°.', 'drawn', 3, [N['pitch_horn'], N['pitch_wheel']], HIP_CLEAR, False),
         'Thigh to the middle': ('The thigh returns.', 'drawn', 1.5, [], HIP_CLEAR, False),
-        'Leg swings out': (f'Only the roll joint moves: the leg swings {mo.HAA_SHOWN:.0f}° out. The robot model allows {mo.HAA_OUT:.0f}°, but there the hip block is against the edge of the shoulder, so this page stops short. The software holds it to {mo.SOFT["haa"][1]:.0f}° until the servo direction is confirmed.', 'drawn', 2.5, [N['roll_horn'], N['roll_wheel']], ROLL_CLEAR, False),
+        'Leg swings out': (f'Only the roll joint moves: the leg swings {mo.HAA_SHOWN:.0f}° out. The robot model allows {mo.HAA_OUT:.0f}°, but there a corner of the hip block reaches the side face of the shoulder deck, so this page stops at {mo.HAA_SHOWN:.0f}°, {DECK_GAP[mo.HAA_SHOWN]:.2f} mm short of it. That gap changes 0.66 mm per degree, and 1 mm for 1 mm of sideways error in the roll axis. The software holds it to {mo.SOFT["haa"][1]:.0f}° until the servo direction is confirmed.', 'drawn', 2.5, [N['roll_horn'], N['roll_wheel']], ROLL_CLEAR, False),
         'Leg swings in': (f'The leg swings {-mo.HAA_IN:.0f}° in, under the belly. The battery (not drawn) is why this side is smaller.', 'drawn', 3, [N['roll_horn'], N['roll_wheel']], ROLL_CLEAR, False),
         'Leg back': ('The leg returns to standing.', 'drawn', 1.5, [], ROLL_CLEAR, False),
     }
@@ -292,8 +326,7 @@ def design():
     assert set(raw) == set(PARTS), set(raw) ^ set(PARTS)
     solids = {k: (link, s.transform((VIEW @ stand[link])[:3])) for k, (link, s) in raw.items()}
     floor = floor_solid(solids['shoe'][1])
-    toe_off = link_pose('shin', mo.MOTION['Stance'](1))
-    check_design(raw, floor, solids['shoe'][1].transform(toe_off[:3]))
+    check_design(raw)
     text, turn = step_text(), VIEW[:3, :3]
     assert list(text) == list(mo.MOTION)
     moving = {link for link in ('body', 'hip', 'thigh', 'shin')
