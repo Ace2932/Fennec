@@ -17,7 +17,7 @@ Baselines on this tree: `pio test -e native` gives 134/134, and the ROS pytest g
 
 | # | Link | Transport | Messages / topics | Rate | Units / frame | Verified by | Status | Notes (file:line) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Teensy ↔ 12× STS3215 | UART1 1 Mbaud half-duplex via 74HC125 (OE pins 2/3) | READ 0x38..0x3F (pos, vel, load, V, °C); SYNC_WRITE goal | 3 polls/tick → **50 Hz per joint**; SYNC_WRITE 100 Hz | raw counts; vel bit-15 s-m; load bit-10 s-m ‰ | `test_feetech_protocol`, `test_feetech_bus`, `test_bus_timing`, `test_servo_fleet`, `test_slew_limiter`, `test_hfe_envelope` | OK (native) | read timeout 2500 µs `main.cpp:323`; stall guard 900‰ × 5 reads or 70 °C `main.cpp:269-295`; F8, F9 |
+| 1 | Teensy ↔ 12× STS3215 | UART1 1 Mbaud half-duplex via 74LVC125 (OE pins 2/3) | READ 0x38..0x3F (pos, vel, load, V, °C); SYNC_WRITE goal | 3 polls/tick → **50 Hz per joint**; SYNC_WRITE 100 Hz | raw counts; vel bit-15 s-m; load bit-10 s-m ‰ | `test_feetech_protocol`, `test_feetech_bus`, `test_bus_timing`, `test_servo_fleet`, `test_slew_limiter`, `test_hfe_envelope` | OK (native) | read timeout 2500 µs `main.cpp:323`; stall guard 900‰ × 5 reads or 70 °C `main.cpp:269-295`; F8, F9 |
 | 2 | Teensy → Jetson `/joint_states` | micro-ROS / USB-CDC, RELIABLE | `sensor_msgs/JointState`, `name[]` empty | 200 Hz (every tick) | raw counts; effort ‰ of stall; **stamp = Teensy `millis()`** | none crosses the transport | MISMATCH | `main.cpp:1366-1374`; F2, F10 |
 | 3 | Jetson → Teensy `/joint_commands` | same | `JointState.position[12]`, bus-ID order | gait 100 Hz, policy 50 Hz | **raw counts** after `_CountsAdapter` | `test_counts_adapter_log`, `test_firmware_limits::test_round_trip_survives_an_inverted_joint`, `test_safety_envelope` | OK (host) | 6 publishers, no mux; stale freeze after 500 ms `main.cpp:46-47,1246-1263` |
 | 4 | Jetson → Teensy protection tables | same | `/joint_limits` (24 f), `/hfe_envelope` (385 f), `/limp_pose` (12 f) | every 5 s | raw counts | `test_firmware_tables`, `test_firmware_limits`, `test_hfe_envelope` (native) | MISMATCH | acks `/…_rx` have no subscriber; F5, F6, F16 |
@@ -95,7 +95,7 @@ graph LR
 - On a cold robot boot the Teensy waits forever, and an agent crash is never restarted.
 - Fix: add a `micro-ros-agent.service` (`Restart=always`, a udev symlink by Teensy serial rather than `ttyACM0`) ordered before bringup. Also, `setup-jetson.md` "handshake never completes" is stale, since `main.cpp:929` retries.
 
-**F5 MED NEW: the firmware's table acks are never read.**
+**F5 MED NEW: the firmware's table acks are never read.** ⚠ **FIXED 2026-09-26 in #485**: preflight now requires all three `*_rx` > 0 (VOLATILE).
 - `/joint_limits_rx`, `/hfe_envelope_rx`, `/limp_pose_rx` and `/hfe_envelope_clamps` have zero subscribers.
 - `preflight/checks/firmware_tables.py:10-17` says it should require them "once #186 lands". #186 and #187 are both closed and the check was never updated, so a table the Teensy rejected still passes preflight.
 - Fix: require `*_rx > 0` (VOLATILE QoS) consistent with `firmware_tables_state`.

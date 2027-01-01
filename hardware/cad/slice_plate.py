@@ -68,7 +68,7 @@ quietly dropped so the coverage line reads well.
 
 Usage:
     python slice_plate.py cable_clip:24
-    python slice_plate.py grommet_insert case_slot_grommet lead_notch_grommet:2
+    python slice_plate.py grommet_insert lead_notch_grommet:2
     python slice_plate.py --list
     python slice_plate.py --self-test
 
@@ -136,7 +136,7 @@ BRIM_WIDTH_MM = 3.0
 #: Filament densities, g/cm^3, for the MODELLED per-part mass only. The plate
 #: totals in the report come from the G-code, which is the measured number;
 #: these are the solid-volume estimate and are labelled as such.
-DENSITY = {"TPU 95A": 1.21, "PA6-CF": 1.19, "PETG-CF": 1.29}
+DENSITY = {"TPU 95A": 1.21, "PA6-CF": 1.19, "PETG-CF": 1.29, "PETG": 1.27}
 
 
 class Material:
@@ -177,6 +177,14 @@ MATERIALS = {
         walls=3, layer=0.25, infill="20%",
         density_key="PETG-CF", abrasive=True,
         note="hardened nozzle — CF is abrasive",
+    ),
+    # Plain PETG, 2026-12-25: carbon fibre conducts, and fuse_bracket stands beside
+    # live battery studs.
+    "PETG": Material(
+        filament="Bambu PETG HF @BBL X1C",
+        walls=4, layer=0.20, infill="40%",
+        density_key="PETG", abrasive=False,
+        note="NOT a CF filament — carbon fibre conducts",
     ),
 }
 
@@ -227,6 +235,10 @@ PARTS = {
         _leg("cable_clip.stl"), "TPU 95A", down=None, scad=_leg("cable_clip.scad"),
         doc="Print: TPU 95A, flat (base down), 100% infill",
     ),
+    "hip_clip": Part(
+        _leg("hip_clip.stl"), "TPU 95A", down=None, scad=_leg("hip_clip.scad"),
+        doc="Print: TPU 95A, base down, tongue up, no supports, 100% infill",
+    ),
     "grommet_insert": Part(
         _leg("grommet_insert.stl"), "TPU 95A", down=None, scad=_leg("grommet_insert.scad"),
         doc="Print: TPU 95A flange-down, 100% infill",
@@ -242,18 +254,6 @@ PARTS = {
     "skid_rail": Part(
         _chassis("skid_rail.stl"), "TPU 95A", down=None, scad=_chassis("skid_rail.scad"),
         doc="Print: TPU 95A, flat on the key face, 100% infill",
-    ),
-    # MEASURED 2026-08-01, and the reason this tool paid for itself on its first
-    # run. The .scad says "either flat face down", and the mesh's own pose stands
-    # it on the 54 x 3.8 mm EDGE: 11.1 mm tall, 19.2 mm^2 of contact,
-    # slenderness 2.53. Laying it on +Y gives 156.6 mm^2, 3.8 mm tall,
-    # slenderness 0.30 — same part, 8x the grip and a third of the height.
-    # All six faces measured: -Z 19.2 | +Z 43.2 | +Y 156.6 | -Y 64.8 | +-X 8.3.
-    "case_slot_grommet": Part(
-        _chassis("case_slot_grommet.stl"), "TPU 95A", down="+Y",
-        scad=_chassis("case_slot_grommet.scad"),
-        doc="Print: TPU 95A, flat (either flat face down, no supports), 100% infill "
-            "— '+Y' is which 'either', measured: 156.6 mm^2 vs 19.2 as modelled",
     ),
     "lead_notch_grommet": Part(
         _chassis("lead_notch_grommet.stl"), "TPU 95A", down=None,
@@ -478,6 +478,10 @@ PARTS = {
         _chassis("floor_plate.stl"), "PETG-CF", down=None, scad=_chassis("floor_plate.scad"),
         doc="print-batch §2: floor_plate flat (zero supports)",
     ),
+    "fuse_bracket": Part(
+        _chassis("fuse_bracket.stl"), "PETG", down=None, scad=_chassis("fuse_bracket.scad"),
+        doc="PRINT: PETG, back face down, zero supports",
+    ),
     # As neck_bracket: -Z 667 mm^2 vs 116 for the next-best, 5.7x.
     #
     # MATERIAL CORRECTED 2026-08-07 (#184): this was PETG-CF here while
@@ -539,6 +543,7 @@ PARTS = {
 NOT_PRINTED = {
     "chassis/d456_ref.stl", "chassis/jetson_case_ref.stl", "chassis/l2_ref.stl",
     "chassis/power_board_model.stl",
+    "chassis/power_board_real.stl", "chassis/logic_board_real.stl",
 }
 
 #: Parts the robot no longer has. Not reference geometry (that is NOT_PRINTED)
@@ -577,8 +582,8 @@ UNRESOLVED = {
         "chassis/trunk.stl",
         "built by trunk_build.py (trimesh + manifold3d), NOT by OpenSCAD, so "
         "check_stl_fresh.py SKIPs it and gate 1 cannot cover this plate. "
-        "Material/orientation for a part this size also need a decision that no "
-        "doc records."),
+        "Slice it by hand: PA6-CF, floor-down, supports under the 4 bottom end "
+        "corners only (trunk.scad header)."),
     "head_ear": (
         "chassis/head_ear.stl",
         "material is deliberately OUTSIDE the three modelled here: print-batch "
@@ -712,7 +717,7 @@ def face_report(mesh):
 #: print headers ("plate on the bed"). The unbounded version returned PLA for
 #: `// PRINT: plate flat on the bed`, which would have this gate reporting a
 #: contradiction that does not exist, or agreeing with one that does.
-_SCAD_MATERIAL = re.compile(r"\b(TPU\s*95A|PA6-CF|PETG-CF|PET-CF|PLA|ABS|ASA)\b", re.I)
+_SCAD_MATERIAL = re.compile(r"\b(TPU\s*95A|PA6-CF|PETG-CF|PETG|PET-CF|PLA|ABS|ASA)\b", re.I)
 _SCAD_USE = re.compile(r"^\s*use\s*<([^>]+)>")
 
 

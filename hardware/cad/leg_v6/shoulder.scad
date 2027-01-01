@@ -16,10 +16,12 @@
 //   TOP DECK (z 35..41.5, y -32.1..17.0) — the only fore-aft span; carries
 //     4x heat-set bores per side for the HORN PLATES (shoulder_plate.scad):
 //     LEG DETACHES FROM THE TOP: 4x M3 on the deck + one unplug.
-//   CHEEKS |x| 55.4..59.4 (coax outer face 54.9)
-//   FLANGE at the trunk end: 4x M3 from inside the trunk into heat-sets at
-//     (±51.75, z -33.05/-14.05) = the stock shell's own holes (measured);
-//     webs x ±51..55 tie flange to wall; 2x Ø12 cable grommets at (±32,-26).
+//   ~~CHEEKS |x| 55.4..59.4~~ (gone since the sweep-gate find; deck only)
+//   FLANGE at the trunk end, rev 5 (2026-12-25): 4x M3x12 driven from THIS
+//     side into plain M3 nuts in the trunk -- see "REV 5" below. ~~4x M3 from
+//     inside the trunk into heat-sets at (±51.75, z -33.05/-14.05)~~: both
+//     bores were blind, no screw could be put in.
+//     webs x ±47.2..50.4 tie flange to wall; 2x Ø12 cable grommets at (±32,-26).
 // MATERIAL BASIS (#184): PA6-CF. SOURCED in this file — the cable-notch note
 // below calls this part's own material "abrasive PA6-CF".
 // Print: PA6-CF, **+Z FACE DOWN** (deck top on the bed); tree supports under the
@@ -74,12 +76,33 @@ DECK_Y1   = 17.0;                     // stops 0.75 short of the plate face
                                        // (LA-28 doc fix 2026-07-11: was
                                        // stale at 0.2 pre-rev-3; plate
                                        // FACE_Y0 moved 17.2->17.75)
-CHEEK_X1  = 59.4;   // CHEEK_X0 removed (LA-28, 2026-07-11): dead constant,
+CHEEK_X1  = 59.4;   // DECK half-width only since rev 5; the wall has WALL_X1.
+                     // CHEEK_X0 removed (LA-28, 2026-07-11): dead constant,
                      // grep-confirmed unused anywhere in the repo
 FLANGE_Y0 = -77.7;  FLANGE_Y1 = -73.7;
-TRUNK_HOLE_X = 51.75;
-TRUNK_HOLE_Z = [-33.05, -14.05];
 WALL_Z0   = -25;
+// ---- REV 5 (2026-12-25): thigh clearance + a trunk joint that can be bolted --
+// Found by posing the whole leg (docs/cad-review-2026-12-25.md). The old gates
+// rolled haa at hfe 0 only, and the hfe range sweep had no shoulder in it.
+//   * the rear wall (was |x| 59.4) stopped the thigh and its servo at ~2 deg of
+//     fold toward the trunk; the trot needs 55.2.
+//   * the 4 flange screws were blind from both sides, the feet ran into the
+//     trunk's end ribs, and the gusset sat on the riser hold-down axis.
+// Measured free half-width with >=1 mm to the leg, fold <= 62, haa 12 deg
+// inboard..40 deg outboard: wall 50.5, webs 50.5 (z < -10), deck: never touched.
+WALL_X1   = 50.4;    // wall AND web outer face
+WEB_X0    = 47.2;    // clears the wheel-screw heads (x 44.05 + 3.0)
+// Trunk screws, [x, z]: head on the flange, M3x12, plain M3 nut in the trunk.
+//   upper: the stock shell's own bore + side-loaded nut slot (trunk z 24)
+//   lower: through the trunk's end rib (trunk z 11). The stock z 5 bores are
+//          NOT used: the knee arm sweeps that corner.
+TRUNK_SCREWS = [[51.75, -14.05], [42.5, -27.05]];
+RISER_SCREW  = [40, 29.35];          // riser hold-down, M3x12 into its nut
+DRIVE_D      = 6.0;                  // head + hex key channel through web/wall
+// Flange bottom corner, [x, z]: swept by the knee arm at fold <= 60 (1 to 1.5 mm gap).
+// trunk.scad cuts the same corner off the shell behind it (CORNER_*).
+FLANGE_CORNER = [[43.5, -38.1], [43.5, -29.85], [47, -28.45],
+                 [49.5, -27.15], [55.1, -24.65], [55.1, -38.1]];
 // plate flange bore grid (shared with shoulder_plate.scad)
 PLATE_BX  = [27, 51];
 // LA-28b (2026-07-11): outer PLATE_BY 15.2->14.0 -- at 15.2 the Ø4.0
@@ -128,13 +151,14 @@ SW1_R = 1.2;                    // corner radius: print quality, not strength
 //: belongs to a printer setup, not to the part.
 SW1_FIT = 0.10;
 SW1_DEPTH = 37.0;               // MEASURED flange-underside -> terminal ends
-//: how far the bezel + rocker stand PROUD of the panel's forward face. NOT
-//: measured — 15 is a deliberate over-estimate. It exists because the first
+//: how far the bezel + rocker stand PROUD of the panel's forward face. Blue Sea's
+//: Contura drawing: 2.03 flange, rocker tip ~12.8 (scaled, 2026-12-25).
+//: ~~NOT measured~~ 15 is a deliberate over-estimate. It exists because the first
 //: version of the chassis gate modelled only the body BEHIND the wall, and the
 //: bezel sticks out into the one volume where the coax sweeps to within 0.5mm
 //: of this wall's forward face (at the HIP stations; the centreline where the
 //: switch actually sits is clear across the whole ROM, measured 2026-08-15).
-//: A gate that stops at the panel would never have noticed. ⬜ caliper it.
+//: A gate that stops at the panel would never have noticed.
 SW1_PROUD = 15.0;
 
 // These are GATES, not comments. The structurally safe band is narrower than
@@ -192,35 +216,16 @@ module neck_heatset(x, y) {
                  h = NECK_HS_CHAMF + EPS);
 }
 
-// ---- flange floor FEET + deck gussets (2026-07-06, joint-stiffening) --------
-// The C-box hangs 77.7 fore of the trunk end on a 4-bolt flange whose
-// bolt couple is only 19 tall and sits LOW (user catch: "barely
-// connected"). Feet bolt the flange bottom down to the trunk floor's
-// solid corner bands (mesh-mapped: bolts at trunk (|x| 59.5, y +/-42)
-// land solid on ALL four corners; the rear -y pad tip overhangs the
-// rear floor opening by ~2 — 85% bearing, fine). M3x14 CSK from BELOW
-// the floor — modeled clearance hole + 90° CSK in trunk.scad /
-// trunk_build.py (DERIVED TRUNK, 2026-07-10): printed in, NO drilling
-// at assembly (was: drill Ø3.2 + csk at first assembly, same practice
-// as the old battery-sandwich holes — both now printed-in). Head
-// flush, belly pack clears; nyloc + washer on top of the pad, reached
-// through the open end aperture BEFORE the riser goes on. Retention =
-// the nyloc on THIS part's pad, never the trunk. Gussets triangulate the
-// flange to the deck-extension underside at x +/-40 (clear of the
-// O12 grommets, which end at x 38).
-FOOT_X0   = 38;    FOOT_X1 = 46;   // wall inner face 48.93 -> 2.9 gap
-FOOT_Y1   = -86.7;                 // 9.0 onto the floor (trunk x 54.5)
-FOOT_Z0   = -34.05;                // floor top z 3.9 + 0.1 drop-in gap
-FOOT_THK  = 4;
-FOOT_BOLT_X = 42;  FOOT_BOLT_Y = -81.7;   // -> trunk (59.5, +/-42)
-GUSSET_X  = 40;                    // pair, centered +/-40 (coincident with the
-                                    // riser hold-down hole -- the gusset IS the
-                                    // shoulder's only clamp material at the
-                                    // bolt's z=29.35, which sits ABOVE the flange
-                                    // top, so it CANNOT move off the hole).
-                                    // #66 fix (2026-07-12): WIDENED 4->6mm thick
-                                    // (see the gusset extrude) so the Ø3.4 riser
-                                    // bore leaves 1.3mm walls, not 0.3mm.
+// ---- deck gussets (2026-07-06, moved rev 5) ----------------------------------
+// Tie the flange fore face to the deck-extension underside.
+// ~~Flange floor FEET, M3x14 CSK up through the trunk floor at (±59.5, ±42)~~
+// REMOVED in rev 5: each foot (z 4..8) overlapped the stock trunk's end rib
+// (|x| 60..63.5, z 0..15.5) by ~100 mm3 and there was no way in. The gate had
+// masked exactly that box as "feet seats". The lower TRUNK_SCREWS pair clamps the
+// flange to that same rib instead; load case in docs/load-analysis.md section 1.
+// ~~GUSSET_X 40~~: that put a solid gusset on the riser hold-down screw axis.
+GUSSET_X  = 32;                    // clears that screw head (x 37.25) and the
+GUSSET_Z0 = 10;                    // wheel-screw heads (z 7.95) + SW1 body
 
 // ---- battery-lead notch (AUD-12b, 2026-07-10) --------------------------------
 // flange bottom center, x +/-10, z -38.1..-26 — the belly pack's leads (both
@@ -328,16 +333,27 @@ module sw1_coupon() {
 }
 
 //: sw1 = cut the SW1 panel hole (FRONT shoulder). Default FALSE so
-//: `shoulder.stl` stays the plain part every existing consumer already loads
+//: `shoulder.stl` stays the part WITHOUT the SW1 hole (since 2026-12-25 it has the fuse
+//: bracket's holes, it is the REAR one) that every existing consumer already loads
 //: -- the no-hole part is the CONSERVATIVE one for every clearance gate, so a
 //: consumer that has not been taught about the split cannot silently pass
 //: something it should have failed.
-module shoulder_v6(sw1 = false) {
+// ---- fuse block + 5 V supply + buzzer, REAR shoulder only (2026-12-25, #369) --
+// 4x M3x3.8 inserts through the back wall for chassis/fuse_bracket.scad, pressed from
+// behind. Outboard of them 2 pairs of zip-tie slots: the 5 V supply (UBEC)
+// straps to the wall's inner face on +y. The -y pair is spare: the balance buzzer was
+// there for a few hours, it is on foam tape above the battery leads now. The slots end 1 mm before the wheel
+// bosses, and the wall's centre carries no hip load (see the SW1 notes above).
+FUSE_XZ   = [[17, -14.05], [17, 23.95]];     // == fuse_bracket.scad SCREW
+STRAP_X   = 24;  STRAP_Z = [-22.15, 4.05];   // 25 between ties, below the E-stop's block (trunk z 42 up)
+STRAP_W   = 4.2; STRAP_H = 2.2;
+
+module shoulder_v6(sw1 = false, fuse = false) {
     difference() {
         union() {
             // rear wall
-            translate([-CHEEK_X1, REAR_W0, WALL_Z0])
-                cube([2*CHEEK_X1, REAR_W1 - REAR_W0, DECK_Z1 - WALL_Z0]);
+            translate([-WALL_X1, REAR_W0, WALL_Z0])
+                cube([2*WALL_X1, REAR_W1 - REAR_W0, DECK_Z1 - WALL_Z0]);
             // wheel bosses: extend forward from the wall to the wheel face
             for (sx = [-1, 1])
                 translate([sx*HIP_X, REAR_W1 - EPS, 0]) rotate([-90, 0, 0])
@@ -360,48 +376,18 @@ module shoulder_v6(sw1 = false) {
                       DECK_Z1 - DECK_Z0]);
             // shear webs
             for (sx = [-1, 1])
-                translate([min(sx*51, sx*55), FLANGE_Y0, WALL_Z0])
-                    cube([4, REAR_W0 - FLANGE_Y0 + EPS, DECK_Z1 - WALL_Z0]);
-            // flange floor feet (see header block)
-            for (sx = [-1, 1])
-                translate([min(sx*FOOT_X0, sx*FOOT_X1), FOOT_Y1, FOOT_Z0])
-                    cube([FOOT_X1 - FOOT_X0,
-                          FLANGE_Y0 - FOOT_Y1 + 0.5, FOOT_THK]);
+                translate([min(sx*WEB_X0, sx*WALL_X1), FLANGE_Y0, WALL_Z0])
+                    cube([WALL_X1 - WEB_X0, REAR_W0 - FLANGE_Y0 + EPS,
+                          DECK_Z1 - WALL_Z0]);
             // deck gussets: flange fore face -> deck-extension underside
             for (sx = [-1, 1])
                 translate([sx*GUSSET_X - 3, 0, 0]) rotate([90, 0, 90])
                     linear_extrude(6) polygon([   // #66: 4->6 thick (1.3mm walls)
-                        [FLANGE_Y1 - 0.5, 6], [FLANGE_Y1 - 0.5, DECK_Z0 + 0.5],
+                        [FLANGE_Y1 - 0.5, GUSSET_Z0], [FLANGE_Y1 - 0.5, DECK_Z0 + 0.5],
                         [FLANGE_Y1 + 29, DECK_Z0 + 0.5]]);
-            // LOWER trunk-bolt insert bosses (backlog #1): the 6.2 insert
-            // bore breaks through the 4-thick flange; the UPPER bores are
-            // already backed by the shear webs (x 51..55 spans z -25..41.5)
-            // but the lower pair (z -33.05) sits below the web bottom —
-            // pad to 7 for full engagement (97 N prying SF 2.5 -> ~5).
-            // LA-8 (2026-07-11): pad depth 3->3.7 (7.0->7.7 total local
-            // thickness) so the 6.2-deep bore leaves a >=1.5mm floor
-            // (was 0.8mm — 4+3-6.2). Near/flush edge (at FLANGE_Y1) is
-            // unchanged so the boss still merges cleanly into the flange;
-            // only the free (deep) end grows, into open C-box air below
-            // the shear-web z-band — no collision (checked against
-            // FOOT_*/GUSSET_X/shear-web extents, all clear in x and z).
-            for (sx = [-1, 1])
-                translate([sx*TRUNK_HOLE_X - 4.5, FLANGE_Y1 - EPS,
-                           TRUNK_HOLE_Z[0] - 4.5])
-                    cube([9, 3.7 + EPS, 9]);
-            // D456 head-bracket insert pads: thicken the flange to 7 on
-            // its inner face around the 4 bores (bracket = chassis lane;
-            // hangs in the open trunk-end aperture, riser end wall is at
-            // z >= 47 trunk). Both ends — same part.
-            // LA-8 (2026-07-11): same pad-depth fix, mirrored direction
-            // (this pad grows on the FLANGE_Y0/interior side) — flush edge
-            // at FLANGE_Y0-3.7..-73.65-ish stays anchored to the flange,
-            // free end grows deeper; floor 0.8->1.5mm. Checked clear of
-            // FOOT_* (x-band 38..46 vs this pad's 13..23/-23..-13) and the
-            // lead_notch (x +/-10, doesn't reach x 13).
-            for (sx = [-1, 1])
-                translate([sx*18 - 5, FLANGE_Y0 - 3.7, -27.05])
-                    cube([10, 3.7 + EPS, 22]);
+            // REMOVED in rev 5: the lower trunk-bolt insert bosses (no inserts
+            // in this joint now) and the 4 D456 insert pads with their bores
+            // (that bracket moved to neck_bracket.scad on 2026-07-07).
         }
 
         // ---- wheel couplings, drilled straight along Y ----
@@ -470,15 +456,28 @@ module shoulder_v6(sw1 = false) {
                             square([SW1_W + 2*SW1_FIT - 2*SW1_R,
                                     SW1_H + 2*SW1_FIT - 2*SW1_R], center = true);
 
-        // trunk-flange heat-sets (screws from inside the trunk, rearward face)
-        for (sx = [-1, 1], hz = TRUNK_HOLE_Z)
-            translate([sx*TRUNK_HOLE_X, FLANGE_Y0 - EPS, hz])
-                rotate([-90, 0, 0]) cylinder(d = HEATSET_D, h = HEATSET_L + EPS);
+        if (fuse) for (sx = [-1, 1]) {
+            for (q = FUSE_XZ) translate([sx*q[0], REAR_W0 - EPS, q[1]]) rotate([-90, 0, 0])
+                cylinder(d = NECK_HS_D, h = REAR_W1 - REAR_W0 + 2*EPS);
+            for (z = STRAP_Z) translate([sx*STRAP_X - STRAP_W/2, REAR_W0 - EPS, z - STRAP_H/2])
+                cube([STRAP_W, REAR_W1 - REAR_W0 + 2*EPS, STRAP_H]);
+        }
 
-        // foot bolt clearance: M3 up from below the floor, nyloc on top
+        // trunk screws + riser hold-downs: clearance through the flange, then a
+        // straight head + hex-key channel out through web and wall. Drive all 6
+        // with the legs off.
+        for (sx = [-1, 1], s = concat(TRUNK_SCREWS, [RISER_SCREW]))
+            translate([sx*s[0], FLANGE_Y0 - 1, s[1]]) rotate([-90, 0, 0]) {
+                cylinder(d = 3.4, h = FLANGE_Y1 - FLANGE_Y0 + 2);
+                translate([0, 0, FLANGE_Y1 - FLANGE_Y0 + 1])
+                    cylinder(d = DRIVE_D, h = REAR_W1 - FLANGE_Y1 + 1);
+            }
+
+        // flange bottom corners: the knee arm's sweep
         for (sx = [-1, 1])
-            translate([sx*FOOT_BOLT_X, FOOT_BOLT_Y, FOOT_Z0 - 1])
-                cylinder(d = 3.4, h = FOOT_THK + 2);
+            translate([0, FLANGE_Y1 + EPS, 0]) rotate([90, 0, 0])
+                linear_extrude(FLANGE_Y1 - FLANGE_Y0 + 2*EPS)
+                    polygon([for (q = FLANGE_CORNER) [sx*q[0], q[1]]]);
 
         // cable grommets
         for (sx = [-1, 1])
@@ -505,15 +504,14 @@ module shoulder_v6(sw1 = false) {
         // WINDOW above, not through this notch.
         translate([-26, FLANGE_Y0 - 0.1, 19.5])
             cube([52, REAR_W0 - FLANGE_Y0 + 0.1 + EPS, DECK_Z1 - 19.5 + 0.1]);
-        // riser hold-down holes: M3x12 from outside into heat-sets in the
+        // riser hold-down holes: M3x12 from outside into ~~heat-sets~~ M3 nuts
+        // (2026-12-25, riser_bay.scad) in the
         // riser end walls at (x +/-40, z 29.35) = trunk (y +/-40, z 67.4)
         // (CR-8 #1: stack-verified 2026-07-10 — 4mm flange + 2.0mm clear
         // wall zone + 5.7mm insert engagement = 11.7 min, M3x12 fits with
         // 0.3mm spare before the bore bottom; M3x10 under-engages the
         // insert by 1.7mm. Was mis-commented M3x10, matches fastener-schedule.)
-        for (sx = [-1, 1])
-            translate([sx*40, FLANGE_Y0 - 1, 29.35]) rotate([-90, 0, 0])
-                cylinder(d = 3.4, h = FLANGE_Y1 - FLANGE_Y0 + 2);
+        // Cut with the trunk screws above (RISER_SCREW), which adds driver access.
         // battery-lead notch: flange bottom center, x +/-10 up to z -26
         // (trunk z 12). The belly pack's leads rise behind the trunk end
         // and enter here to the MRBF block (battery_pocket.scad); at the
@@ -521,13 +519,7 @@ module shoulder_v6(sw1 = false) {
         // Kept on both ends — same part. Chamfered both mouths (AUD-12b,
         // see lead_notch() above) — was a zero-radius 90deg through-cut.
         lead_notch();
-        // D456 head-bracket heat-set bores: (x +/-18, z -22.05 & -10.05)
-        // = trunk (y +/-18, z 16 & 28), pressed from the outer face; the
-        // rear pads (union below) thicken the 4mm flange to 7 there
-        for (sx = [-1, 1], hz = [-22.05, -10.05])
-            translate([sx*18, FLANGE_Y1 + EPS, hz]) rotate([90, 0, 0])
-                cylinder(d = HEATSET_D, h = HEATSET_L + EPS);
     }
 }
 
-shoulder_v6();
+shoulder_v6(fuse = true);   // the REAR part; the front is shoulder_sw1.scad

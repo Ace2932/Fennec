@@ -44,7 +44,7 @@ correct: those were blocks, not leg designs).
 | `coax.scad` (+`_L`) | ✅ gated | HAA pocket (horn −Y, front insert), femur yoke (horn arm 16.6 / wheel boss →51.5, bridge 7.4), front strap pads, vent, bottom cable tunnel |
 | `strap.scad` (print 4+) | ✅ | servo tail retention, 2× Ø3.2 zip-tie bores into rim-pad zip cuts (2026-07-16: was M2.5 self-tap — see row 15) |
 | `shoulder_plate.scad` (+`_L`, 4 installed = 2 per side) | ✅ gated | L-bracket hanging off the shoulder deck — vertical face bolts the haa HORN, top flange bolts down into the deck heat-sets; drop 4 screws + 1 plug and the whole leg comes off. **⚠ HANDEDNESS IS NOMINAL (measured 2026-08-02): `_L` is the SAME SHAPE.** The body is symmetric about its own midplane (x=39), so `mirror([1,0,0])` is a pure translation; the only asymmetric feature is the LA-2 dot (volume delta 7.41 mm³ = one Ø3×1.1 dot). Consequences: **both print horn-seat-down in the same orientation** (LA-3's L-orientation warning is for the Z-mirrored femur/tibia, not this), and **a plate on the wrong side is a non-event** — dots here are bookkeeping, not hazard prevention. ⬜ material still INFERRED not sourced (#184) |
-| shoulder (+`shoulder_sw1` front, #377) | ✅ gated (rev 2026-07-06; `shoulder_sw1` gated #393) | v6 crossmember per trunk end; **riser interface rev**: flange center notch (x ±26 above z 19.5) + 2× Ø3.4 riser hold-down holes (x ±40, z 26.95) — see `../chassis/README.md`. `mesh_health.py` runs against both `shoulder.stl` (rear, plain) and `shoulder_sw1.stl` (front, + SW1 panel hole); the haa roll sweep (`check_fit.py --sweep`) runs against `shoulder.stl` only — the SW1 cutout sits 27-40mm from the swept hip, so `sw1_cutout_check()` proves the cutout instead (exists, in its designed box, ≥25mm from both hip roll axes) |
+| shoulder (+`shoulder_sw1` front, #377) | ✅ gated (rev 2026-07-06; `shoulder_sw1` gated #393) | v6 crossmember per trunk end; **riser interface rev**: flange center notch (x ±26 above z 19.5) + 2× Ø3.4 riser hold-down holes (x ±40, z ~~26.95~~ 29.35); **rev 5 2026-12-25**: narrower rear wall (the thigh hit it at 2° of fold), no feet, 6 screws driven straight through Ø6 channels — see `../chassis/README.md`. `mesh_health.py` runs against both `shoulder.stl` (rear, plain) and `shoulder_sw1.stl` (front, + SW1 panel hole); the haa roll sweep (`check_fit.py --sweep`) runs against `shoulder.stl` only — the SW1 cutout sits 27-40mm from the swept hip, so `sw1_cutout_check()` proves the cutout instead (exists, in its designed box, ≥25mm from both hip roll axes) |
 
 **ROM (sweep-gate verified, LEG-LOCAL):** kfe ±109° sw / ~118° mech ·
 hfe ±86° sw · haa ±40° = shoulder input. **CHASSIS-SAFE caps are tighter**
@@ -155,11 +155,24 @@ model missed (real bay = full case width).
 
 ## Assembly order (constraint, not preference)
 1. Bolt femur↔coax (hfe horn + wheel) — the horn screws are driven THROUGH
-   the empty haa pocket; 2. plug + drop the haa servo, floor screws + strap;
+   the empty haa pocket, ~~from inside~~ through 4 holes in its far wall (2026-12-25); 2. plug + drop the haa servo, floor screws + strap;
    3. tibia↔femur anytime; 4. shoulder last. Servicing hfe = pull haa servo.
+Every step with its tool: `docs/checklists/build-order.md`, run by `../assembly_check.py`.
 Keep 2-3 spare horn discs (hard falls can strip a spline).
 
-### Cable dressing (backlog #18 — `cable_clip.scad`, TPU 95A, 20 installed = 5 per leg × 4)
+### Cable dressing (backlog #18 — `cable_clip.scad`, TPU 95A, ~~20 installed = 5 per leg × 4~~ 8 installed = 2 per leg × 4)
+**2026-12-25:** the clip only sits at the KNEE loop, femur x84 and tibia **x58**
+(measured, gated by `mate_audit.py`). At femur x44 and at both coax places use a
+bare zip tie. ~~A clip at both ends of every loop~~ was never possible there.
+- **Coax tunnel exit (HIP loop): `hip_clip.scad`**, 4 installed, 1 per leg. One
+  2.5 mm tie per side wall, then the bundle tied to the tongue. Never one tie
+  through both side holes: it crosses the middle of the 5 mm cable slot. Put the
+  ties in **before the hip servo**, heads under the clip. The coax has a groove for
+  them since 2026-12-25: the servo sits 0.8 mm from that wall, a tie is 1.1 thick.
+- **Femur x44:** the cable lies in the groove, bare tie across it.
+- **Coax connector bay (HAA loop):** bare tie. This loop only moves about 5 mm
+  over the whole hip roll, and the trot does not roll the hip.
+
 Each flex zone gets a **clip at BOTH loop ends** (the existing zip tie
 threads the leg's Ø3.2 pair AND the clip's matching holes — no leg mods):
 - HIP loop (haa+hfe flex): coax tunnel-exit pair + femur x44 pair

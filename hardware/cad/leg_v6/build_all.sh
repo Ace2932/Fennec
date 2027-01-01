@@ -14,6 +14,7 @@ fi
 $OS -o knee_arm.stl knee_arm.scad
 $OS -o knee_bumper.stl knee_bumper.scad   # TPU collapse guard (backlog #15 B)
 $OS -o cable_clip.stl cable_clip.scad      # TPU cable clip (#18, AUD-10: was un-rendered)
+$OS -o hip_clip.stl hip_clip.scad          # TPU clip at the hip cable exit (2026-12-25)
 $OS -o strap.stl strap.scad                # PA6-CF/PETG-CF servo retention plate (AUD-10)
                                            # (#184: said "TPU servo strap" — wrong.
                                            #  strap.scad specifies PA6-CF or PETG-CF,
@@ -33,7 +34,7 @@ for p in femur tibia coax; do
   $OS -o ${p}_L.stl ${p}_L.scad
 done
 ls -la *_R.stl *_L.stl
-$PY ../mesh_health.py *_R.stl *_L.stl knee_arm.stl knee_bumper.stl shoulder.stl shoulder_sw1.stl sw1_coupon.stl shoulder_plate.stl shoulder_plate_L.stl cable_clip.stl strap.stl grommet_insert.stl coax_hfe_block.stl coax_hfe_block_L.stl
+$PY ../mesh_health.py *_R.stl *_L.stl knee_arm.stl knee_bumper.stl shoulder.stl shoulder_sw1.stl sw1_coupon.stl shoulder_plate.stl shoulder_plate_L.stl cable_clip.stl hip_clip.stl strap.stl grommet_insert.stl coax_hfe_block.stl coax_hfe_block_L.stl
 $PY check_fit.py --sweep
 $PY check_shoe.py
 # Can the servo lead actually LEAVE the part? sts_pocket_neg's cable tunnel is

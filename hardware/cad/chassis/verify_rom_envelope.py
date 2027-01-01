@@ -55,6 +55,7 @@ def main():
     # no reason to sample. --quick exists only for an interactive sanity pass
     # and must NOT be what a gate runs.
     every = 7 if "--quick" in sys.argv else 1
+    H.frame_check()
     cf.LEGPTS = cf.load_leg_parts()
     tgts = H.targets()
     bases = dict(cf.coax_to_trunk_bases())

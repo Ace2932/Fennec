@@ -73,10 +73,10 @@ the linked docs. Sibling memories: `~/claude-memory/nova-proj/`
 | PCBs | ✅ fabbed (JLCPCB, arriving) | assembly hand-mods (U8 100nF, INA harness) |
 | Legs (leg_v6) | ✅ designed + gated | **v6 shoulder** (haa yoke ↔ trunk, sweeps haa×hfe, keeps coax bay reachable) |
 | Firmware safety | ✅ torque limits, limp, LVC | boot-settle PR #17 · stand-up choreography |
-| Chassis | ✅ riser bay designed + gated (`hardware/cad/chassis/`) | hand-trim of 4 trunk slab ends when boards arrive |
+| Chassis | ✅ riser bay designed + gated (`hardware/cad/chassis/`) | ~~hand-trim of 4 trunk slab ends when boards arrive~~ 2 rear slab ends are cut in the CAD (2026-12-25) |
 | Chassis | ✅ belly battery pocket + L2 crown mount designed + gated | battery leads route through the shoulder-flange bottom notch; assembly: the L2 mounts on the head crown via `l2_adapter` (bench: L2→adapter M3×10 CSK, then adapter→crown M3×8 SHCS); head+L2 ride the neck on the 4 nylon M3 breakaway (#42) |
 | Chassis | ✅ D456 head designed + gated (forward 27° down-tilt face + L2 crown, ONE part — user call) | camera forward of the chassis (body x136–173, back-face ctr 143,0,111.5, tilted 27° down) so near-ground is in frame; head_study = 0 leg-sweep hits at front hfe −50. Rear **2× M3 @94.4 centerline** mount, CALIPER 07-07 (periscope retired 07-07) |
-| Chassis | ✅ floor plate designed + gated | mezzanine seat + battery sandwich + drill template; stack ctr x −3.5 (power_v2 fab-file holes); rear-only slab trim; 5191 slots ⚠ caliper |
+| Chassis | ✅ floor plate designed + gated | mezzanine seat + battery sandwich + drill template; stack ctr x −3.5 (power_v2 fab-file holes); rear-only slab trim (in the CAD since 2026-12-25); 5191 slots ⚠ caliper |
 | Chassis | ✅ E-stop + OLED re-homed (`control_pod.scad`, rear-top, bolts to the riser rear wall — hood retired) | wire the E-stop NC pair + OLED SPI down the pod grommet at assembly |
 | Kinematics | ✅ measured (B2) | masses from prints → URDF; joint ranges = sweep gate values |
 | Gait | pure-math trot + IK green | gait node (`foot_target` → `solve_side` → `/joint_commands`) |
@@ -103,7 +103,8 @@ Per side the shoulder carries:
   driver access verified by the gap size.)
 - Cables: FRONT coax bays face the trunk; REAR bays face rearward — both
   reachable; rear leg bundles enter through rear-shoulder grommets.
-**Shoulder ↔ trunk.** Shoulder foot-plate bolts to the STOCK bottom shell's
+**Shoulder ↔ trunk.** *(2026-12-25: 4× M3×12 per end through the flange into nuts
+behind the trunk's end ribs, no lip, no feet; `docs/load-analysis.md` §1.)* Shoulder foot-plate bolts to the STOCK bottom shell's
 end wall + a 20mm under-floor lip (4-6× M3 into shoulder-side heat-sets,
 screws through the shell — measure the stock end-face hole pattern from the
 ChassisTrunk mesh at design time). Legs load the bottom shell ONLY — the
@@ -111,7 +112,7 @@ riser is never structural, so it lifts off with the robot standing.
 **Body stack (bottom-up).** belly battery pocket (bolts under the shell) →
 STOCK bottom shell (kept; reprint in PA6-CF later if the stock print proves soft) → shoulders ×2 (same part) → riser bay (seats on the wall-top rails
 z 29 + corner plateau tabs; **4× M3×12 horizontal through the shoulder
-flanges into riser heat-sets** — the imagined "shell bosses" don't exist,
+flanges into ~~riser heat-sets~~ nuts in the riser (2026-12-25)** — the imagined "shell bosses" don't exist,
 mesh-measured 2026-07-06, `hardware/cad/chassis/README.md`) → the Jetson
 rides the case cradle on the riser top; the single head unit (D456 face + L2
 crown + ears) bolts to the neck_bracket via 4 nylon M3 breakaway (#42) —
@@ -135,7 +136,7 @@ PA6-CF dried + annealed, 0.2mm, ≥4 walls, ≥40% infill (doctrine).
 | Battery swap | strap only | 0 |
 | Teensy USB / JP1 / SD / boards | riser lifts — Jetson/L2/D456 ride along (L2+D456 on the head, Jetson on the cradle) (4 flange screws + unplug 2 cables at the Jetson) | 4 |
 | Jetson | unbolt 2 clamp bars (4× M2 from above); case lifts out — tray hood RETIRED | 4 |
-| L2 | `l2_adapter` off the crown: 2 rear bolts (up from below the crown, into the adapter heat-sets) + 1 front tongue/hook (slides under the crown front lip, no bolt) — head + Jetson stay. Needs a stubby/right-angle driver (2 rear bolts up a tight ~18mm pocket shared with neck_bracket access) | 2 |
+| L2 | **both ears off first (4× M3×8 from above, 2026-12-25)**, then `l2_adapter` off the crown: 2 rear bolts (up from below the crown, into the adapter heat-sets) + 1 front tongue/hook (slides under the crown front lip, no bolt) — head + Jetson stay. Needs a stubby/right-angle driver (2 rear bolts up a tight ~18mm pocket shared with neck_bracket access) | ~~2~~ 6 |
 | One whole leg | shoulder outer plate + unplug at coax bay | 4 |
 | One servo | its leg off → that joint's yoke discs → strap/columns | ~15-20 |
 | Shoulder | its 2 legs off → trunk screws | 4-6 |

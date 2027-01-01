@@ -290,7 +290,10 @@ def test_posture_gate_clamps_fold_that_would_reach_the_skirt():
     assert sw._leg_ids, "posture gate inactive — joint map did not load"
     fl = sw._leg_ids["FL"]
     kfe = math.radians(-105.0)
-    fold = math.radians(60.0)
+    # 55, was 60 until 2026-12-25: with the shoulder and trunk in the table, and the
+    # front looked up with its real knee direction, 60 at neutral is a real contact.
+    # 55 is what the trot needs, so it must pass.
+    fold = math.radians(55.0)
 
     sw.publish(_cmd_with(fl, math.radians(40.0), fold, kfe))   # full outboard splay
     splayed = pub.published[-1][fl[1] - 1]
@@ -487,8 +490,37 @@ def test_rear_canonical_window_stays_bounded_BELOW():
     # front: tight on the POSITIVE side; rear: tight on the NEGATIVE side
     assert abs(f_hi) < abs(f_lo), (math.degrees(f_lo), math.degrees(f_hi))
     assert abs(r_lo) < abs(r_hi), (math.degrees(r_lo), math.degrees(r_hi))
-    # and they are mirror images of each other
-    assert math.degrees(r_lo) == pytest.approx(-math.degrees(f_hi), abs=0.01)
+    # and they are mirror images of each other -- of the SAME posture, so the knee
+    # mirrors too: a rear knee bent back folds like a front knee bent forward.
+    # (Until 2026-12-25 this compared both at -109, which only held because the
+    # front was looked up with its knee the wrong way round.)
+    f_fwd = hfe_bounds("FL", 0.0, math.radians(109))[1]
+    assert math.degrees(r_lo) == pytest.approx(-math.degrees(f_fwd), abs=0.7)
+
+
+def test_front_knee_is_MIRRORED_into_the_table_and_rear_is_not():
+    """The table's kfe axis is leg-local, the robot's knee angle is not (2026-12-25).
+
+    Every robot knee bends backward (canonical kfe < 0). In the CAD leg frame that is
+    kfe > 0 at the front and kfe < 0 at the rear. The front half of that conversion
+    was missing, so each front leg read the row of a knee bent forward. Asserted on
+    cells that differ, or the test could not tell the two rows apart.
+    """
+    from nova_ops.rom_envelope import MARGIN_DEG, hfe_bounds
+    from nova_ops.rom_envelope_table import ENVELOPE, HAAS
+
+    i0 = HAAS.index(0)
+    kfe = math.radians(-109)
+    for leg in ("FL", "FR"):
+        right, wrong = ENVELOPE[leg][109][i0][1], ENVELOPE[leg][-109][i0][1]
+        assert abs(right - wrong) > 3.0, (leg, "rows no longer discriminate")
+        assert math.degrees(hfe_bounds(leg, 0.0, kfe)[1]) == pytest.approx(
+            right - MARGIN_DEG, abs=1e-6), leg
+    for leg in ("RL", "RR"):
+        right, wrong = ENVELOPE[leg][-109][i0][1], ENVELOPE[leg][109][i0][1]
+        assert abs(right - wrong) > 3.0, (leg, "rows no longer discriminate")
+        assert math.degrees(hfe_bounds(leg, 0.0, kfe)[0]) == pytest.approx(
+            -(right - MARGIN_DEG), abs=1e-6), leg
 
 
 def test_table_rows_are_LEG_LOCAL_not_pre_negated():

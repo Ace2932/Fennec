@@ -79,7 +79,7 @@ MESHES = {
     "splate_R": f"{CAD}/leg_v6/shoulder_plate.stl",
     "splate_L": f"{CAD}/leg_v6/shoulder_plate_L.stl",
     "shoe": f"{ORIG}/SM3_Foot.stl",
-    "trunk": f"{ORIG}/SM3_Frame_ChassisTrunk.stl",
+    "trunk": f"{CH}/trunk.stl",   # the printed one, not the stock mesh
     "riser": f"{CH}/riser_bay.stl",
     "battery": f"{CH}/battery_pocket.stl",
     "floor": f"{CH}/floor_plate.stl",
@@ -147,19 +147,26 @@ S2T_f = np.array([[0, 1, 0, HIP_FA], [1, 0, 0, 0],
                   [0, 0, 1, HIP_Z], [0, 0, 0, 1.0]])
 W_FR = S2T_f @ T([HIP_LAT, 0, 0]) @ MIR
 MY = np.eye(4); MY[1, 1] = -1
-Trear = T([-2 * HIP_FA, 0, 0])
-# preview: FR base=W_FR; RR = Trear@W_FR; FL = MY@W_FR; RL = MY@Trear@W_FR
+# REAR = the front placement YAWED 180 about Z (check_fit.py coax_to_trunk_bases,
+# corrected there 2026-07-26). This file kept the older pure translation until
+# 2026-12-25, so every render since showed the rear legs 23.2 mm too far back.
+# The yaw swaps sides, so each rear corner takes the opposite front leg.
+YAW = R(180, [0, 0, 1])
 LEGS = {
     "FR": {"base": mat_list(W_FR), "side": "R"},
-    "RR": {"base": mat_list(Trear @ W_FR), "side": "R"},
+    "RR": {"base": mat_list(YAW @ MY @ W_FR), "side": "L"},
     "FL": {"base": mat_list(MY @ W_FR), "side": "L"},
-    "RL": {"base": mat_list(MY @ Trear @ W_FR), "side": "L"},
+    "RL": {"base": mat_list(YAW @ W_FR), "side": "R"},
 }
+# both hip-pitch axes sit 11.6 mm TOWARD the trunk from the hip station
+for _n, _l in LEGS.items():
+    _x = (np.array(_l["base"]).reshape(4, 4).T @ np.array(HFE_PT + [1.0]))[0]
+    assert abs(abs(_x) - (HIP_FA - 11.6)) < 1e-6, f"{_n}: hip pitch axis at x {_x:.1f}"
 # hip axis point in world for the HAA roll (x-axis through the hip).
 # MUST equal where each leg's base maps the coax spline (coax-frame origin)
 # — else HAA rotates about an axis offset from the hip and the coax ORBITS
 # (lifts + swings) instead of spinning in place. FR base -> (+FA,+LAT,Z);
-# MY mirror flips y for the left legs; Trear flips x for the rear.
+# MY mirror flips y for the left legs; YAW turns the front pair into the rear.
 HIP_PT = {"FR": [HIP_FA, HIP_LAT, HIP_Z], "RR": [-HIP_FA, HIP_LAT, HIP_Z],
           "FL": [HIP_FA, -HIP_LAT, HIP_Z], "RL": [-HIP_FA, -HIP_LAT, HIP_Z]}
 # haa roll sign so +slider = outboard for every leg (right y<0 -> +roll
@@ -236,6 +243,7 @@ VIEWER_EXCLUDED = {
     # genuinely not placed yet
     "strap": "TODO: 2 per leg (coax + tibia tails), needs its own frame placement",
     "cable_clip": "TPU accessory, no fixed pose in the assembly",
+    "hip_clip": "TPU accessory on the coax cable exit; placed and gated by mate_audit.py",
     "grommet_insert": "TPU accessory, no fixed pose in the assembly",
     "sw1_coupon": "test coupon, not a robot part — qualifies SW1_FIT before the shoulder_sw1 print (#377)",
 }
@@ -258,7 +266,7 @@ DATA = {
     # leg part -> mesh key uses side; explode factors (proximal->distal)
     "legParts": {"coax": 0.0, "hfeblock": 22, "femur": 45, "knee": 45,
                  "tibia": 95, "kneebump": 95, "shoe": 140},
-    "rom": {"haaIn": 15, "haaOut": 40, "hfeMin": -86, "hfeMax": 50,
+    "rom": {"haaIn": 15, "haaOut": 40, "hfeMin": -50, "hfeMax": 58,
             "kfe": 109},
 }
 
@@ -305,10 +313,10 @@ HTML = r"""<!doctype html><html><head><meta charset=utf8>
  </div>
  <div class=row><label>HAA roll <b id=vhaa>0°</b></label>
    <input type=range id=haa min=-40 max=40 value=0 step=1></div>
- <div class=row><label>HFE hip <b id=vhfe>40°</b></label>
-   <input type=range id=hfe min=-86 max=50 value=40 step=1></div>
- <div class=row><label>KFE knee <b id=vkfe>80°</b></label>
-   <input type=range id=kfe min=-109 max=109 value=80 step=1></div>
+ <div class=row><label>HFE thigh back <b id=vhfe>40°</b></label>
+   <input type=range id=hfe min=-50 max=58 value=40 step=1></div>
+ <div class=row><label>KFE knee bend back <b id=vkfe>80°</b></label>
+   <input type=range id=kfe min=5 max=109 value=80 step=1></div>
  <button class=act id=stance>stance pose</button>
  <button class=act id=sweep>▶ sweep ROM</button>
 
@@ -323,8 +331,8 @@ HTML = r"""<!doctype html><html><head><meta charset=utf8>
  <label class=ck><input type=checkbox id=gElec checked>jetson + pod</label>
  <button class=act id=reset>reset view</button>
  <div class=tip>drag rotate · scroll zoom · right-drag pan.
-   Sliders honor the CAD fit-gate ROM (haa inboard cap 15°, hfe +50 fold,
-   kfe ±109).</div>
+   Sliders honor the CAD fit-gate ROM (haa inboard cap 15°; thigh 58° back is the front
+   legs' stop, 50° forward the rear legs'; the knee only bends back).</div>
 </div>
 <script>
 const D=__DATA__;
@@ -426,7 +434,10 @@ let cam=Object.assign({},CAM0);
 const CTR=[0,0,-45];
 function legWorld(part,L){
  const lg=D.legs[L],hp=D.hipPt[L];
- const cf=coaxFrame(part,joints[L][1],joints[L][2]);
+ // sliders are ROBOT angles (thigh + = back, knee = bend back). The CAD leg frame
+ // is that at the front and its negative at the rear (rear hip is a 180 yaw).
+ const e=L[0]==='F'?1:-1;
+ const cf=coaxFrame(part,e*joints[L][1],e*joints[L][2]);
  let m=M4.mul(lg.base,cf);
  m=M4.mul(M4.rotPt(joints[L][0]*D.haaSign[L],[1,0,0],hp),m);
  return m;}
@@ -519,7 +530,7 @@ $('sweep').onclick=()=>{if(sweeping){clearInterval(sweeping);sweeping=null;
  $('sweep').textContent='▶ sweep ROM';return;}
  $('sweep').textContent='■ stop';let t=0;
  sweeping=setInterval(()=>{t+=0.03;
-  const haa=Math.sin(t)*20, hfe=Math.sin(t*0.7)*40+10, kfe=Math.sin(t*1.3)*70+30;
+  const haa=Math.sin(t)*20, hfe=Math.sin(t*0.7)*40+10, kfe=Math.sin(t*1.3)*50+57;
   for(const L in joints)joints[L]=[haa,hfe,kfe];refreshSliders();draw();},33);};
 resize();
 </script></body></html>"""

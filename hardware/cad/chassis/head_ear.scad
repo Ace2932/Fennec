@@ -8,10 +8,17 @@
 //
 // This file = the +Y (RIGHT) ear. Build the LEFT with head_ear_L.scad (mirror).
 // MOUNT: the foot flange sits on the head ear-pad (top z131, x74..87) and bolts
-//   DOWN with 2x M3 into the pad's heat-sets at (77,±10),(83,±10). The bolts sit
-//   INBOARD (y10) of the panel base so a driver drops straight onto them clear
-//   of the panel (access audit 2026-07-08). Antenna BOSS at the tip: SMA
-//   bulkhead, whip points UP (vertical -> omni RF).
+//   DOWN with 2x M3x8 into the pad's heat-sets at EAR_BOLTS below, one on each
+//   side of the blade. Antenna BOSS at the tip: SMA bulkhead, whip points UP
+//   (vertical -> omni RF).
+//   MOVED 2026-12-25: the bolts were at (77,±10),(83,±10) and this line said "a
+//   driver drops straight onto them clear of the panel (access audit
+//   2026-07-08)". True when written; the EDGE-ON YAW below (2026-07-13) then
+//   swung the blade root over both holes: solid z135..142 / 149 straight above
+//   them. Screw was M3x10, 1.8 mm too long for the bore. access_check.py now
+//   drives a head + driver at every ear bolt.
+//   ORDER: L2 + adapter onto the crown first, ears last (the L2 slides in from
+//   the rear through the ears' space). To take the L2 off, take the ears off.
 //
 // EDGE-ON YAW (2026-07-13, occlusion_ear.py): the L2 does 360deg horizontal
 //   mapping; the ears sit in its REAR sector and used to face the L2 broad-side
@@ -21,7 +28,7 @@
 //   to ~13.6deg/ear (~28deg total FoV recovered across the pair), and the tip
 //   moves FURTHER from the L2 body (24.5mm clearance, was 18.8). The blade leans
 //   back over the neck as a result. The foot + bolt holes stay axis-aligned on
-//   their fixed pad heat-sets (head.scad L281) — only the blade+boss+whip yaw.
+//   their fixed pad heat-sets (head.scad EAR_BOLTS) — only the blade+boss+whip yaw.
 //   The whip stays VERTICAL (yaw is about z), so the omni RF pattern is
 //   unchanged. Tune EAR_YAW freely; head.scad + the check_fit ear-pad gate are
 //   unaffected (the pad heat-sets don't move).
@@ -38,15 +45,20 @@
 $fn = 32; EPS = 0.05; M3_CLEAR = 3.4;
 PAD_Z = 131;            // head ear-pad top = the bolt face
 EAR_YAW = 45;           // deg, blade yaw about the mount axis (edge-on to L2)
-PIVOT = [80, 10];       // yaw axis (x,y) = bolt-pattern center; foot stays here
+PIVOT = [80, 10];       // yaw axis (x,y); foot stays here
+// (x,y) of the 2 foot bolts, KEEP IN SYNC with head.scad EAR_BOLTS. Chosen for
+// the blade's shadow: 3.97 / 4.2 mm from bolt axis to the nearest blade edge
+// (M3 socket head r2.75), >=1.5 mm insert wall to every pad edge.
+EAR_BOLTS = [[74.5, 4], [83.5, 17]];
 
 module head_ear() {
     difference() {
         union() {
-            // foot flange on the pad (x74..87, y4..21) — bolts down into the pad.
+            // foot flange on the pad (x71..87, y0.3..21 = the pad outline; was
+            // x74..87, y4..21) — bolts down into the pad.
             // AXIS-ALIGNED + fixed (mates the pad's fixed heat-sets); the blade
             // yaws relative to it.
-            translate([74, 4, PAD_Z]) cube([13, 17, 4]);
+            translate([71, 0.3, PAD_Z]) cube([16, 20.7, 4]);
 
             // blade + antenna boss, yawed EAR_YAW about the vertical mount axis
             // so the thin edge faces the L2. The base fan is rooted over the
@@ -66,9 +78,9 @@ module head_ear() {
             }
         }
         // 2x M3 foot bolts (clearance, from the foot top down into the pad) —
-        // FIXED at (77,10),(83,10), matching head.scad's ear-pad heat-sets.
-        for (ex = [77, 83])
-            translate([ex, 10, PAD_Z - EPS]) cylinder(d = M3_CLEAR, h = 4 + 2 * EPS);
+        // FIXED, matching head.scad's ear-pad heat-sets.
+        for (b = EAR_BOLTS)
+            translate([b[0], b[1], PAD_Z - EPS]) cylinder(d = M3_CLEAR, h = 4 + 2 * EPS);
         // SMA bulkhead bore up the tip (whip UP) — yawed with the blade.
         translate([PIVOT[0], PIVOT[1], 0])
             rotate([0, 0, EAR_YAW])

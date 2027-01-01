@@ -20,7 +20,7 @@
 //      heat-set inserts. XY moved +1.0 in y with this fix (was unchanged
 //      by AUD-1 alone). The plate spreads the 510g pack's load across the
 //      floor slab.
-//   2. MEZZANINE SEAT: 4x O2.5 pilots at (-41/+33, +/-33) — the power_v2
+//   2. MEZZANINE SEAT: 4x O3.4 holes (2026-12-25, were O2.5) at (-41/+33, +/-33) — the power_v2
 //      board's MEASURED mount pattern (74 x 66, from the fab .kicad_pcb;
 //      hole XY unchanged by the standoff-height fix below — do not touch).
 //      stack center at x = -3.5 (STACK_CTR below): shifted 3.5 rearward so
@@ -28,6 +28,8 @@
 //      (front trim no longer needed; rear slabs still get trimmed to
 //      x <= -60.5) and the CoM pulls ~3.5 of the wanted 8 rearward. (An
 //      earlier draft of this note said -4; -3.5 is the built value.)
+//      SUPERSEDED 2026-12-25, was: "M3x10 SELF-TAP". Now M3x10 countersunk from below
+//      the trunk, into brass standoffs, before the battery pocket goes on. Old text:
 //      M3x10 SELF-TAP through the
 //      board standoff bases into plate+floor (5.9 of bite; the belly pack
 //      sits under the floor center, so under-floor nuts are impossible).
@@ -53,7 +55,8 @@
 //   3. DRILL TEMPLATE (LA-28 doc fix, 2026-07-11): battery Ø3.4 holes are
 //      no longer drilled here — they're now MODELED clearance bores in the
 //      printed `trunk` part (trunk.scad/trunk_build.py; check_fit.py case
-//      13 gates hole<->bolt-axis alignment). Only the 4x Ø2.5 mezzanine
+//      13 gates hole<->bolt-axis alignment). 2026-12-25: the 4 mezzanine
+//      holes are printed in too, nothing is drilled. Old text: only the 4x Ø2.5 mezzanine
 //      pilots below still need drilling: clamp the plate, drill Ø2.5
 //      through the stock floor using these holes as a jig.
 //
@@ -71,8 +74,9 @@ $fn = 48;
 EPS = 0.05;
 
 T = 2.0;                        // plate thickness (z 3.9..5.9)
-X0 = -62; X1 = 45;              // rear 1.5 off the open end; front clear of
-                                // the raised stock "F" arrow (x ~46..53)
+X0 = -62; X1 = 44.3;             // rear 1.5 off the open end; front clear of
+                                // the raised stock "F" arrow (x ~46..53). 2026-12-25: was 45, on top of the
+                                // arrow's foot (x 44.53, 0.9 high), so the plate rocked
 HW = 48;                        // halfwidth (walls inner +/-48.93)
 // rear corner clips: the trunk's corner POSTS flare to (x -55.3..-63.3,
 // y +/-35.2..48.8) at floor level — gate catch 2026-07-06
@@ -92,9 +96,23 @@ STACK_CTR = -3.5;   // rear board edge -59.5: 0.5 off the corner posts
 STK_X = [-40.5, 33.5];  STK_Y = 33;  // power_v2 fab pattern 74 x 66
 MRBF = [[-38, -22], [-26, -22]];  // 2x M5 slot centers (⚠ caliper 5191)
 
+// Posts for the four buck cards (2026-12-25, #366: under the power board). M2x6 down
+// through the card into an M2x4 insert; 4 mm of air below the card. Places and hole
+// patterns == power_board_model.py BUCKS (mate_audit.py checks the pair).
+POST_H = 4.0;
+function pts(c, w, d) = [for (a = [-1, 1], b = [-1, 1]) [c[0] + a*w/2, c[1] + b*d/2]];
+BUCK_POSTS = concat(pts([-39.4, 7.9], 38.9, 25.4),                       // U2 hip
+                    pts([5.6, 8.9], 38.9, 25.4),                         // U1 leg
+                    [for (q = [[1, 1], [1, -1], [-1, -1]]) [-3.3 + q[0]*10.55, -33.3 + q[1]*10.55]],  // U4 Jetson
+                    [for (s = [-1, 1]) [-6.1 + s*6.6, 35.9 + s*6.6]]);  // U3 lidar
+
 module floor_plate() {
     difference() {
-        translate([X0, -HW, 3.9]) cube([X1 - X0, 2 * HW, T]);
+        union() {
+            translate([X0, -HW, 3.9]) cube([X1 - X0, 2 * HW, T]);
+            for (p = BUCK_POSTS) translate([p[0], p[1], 5.9 - EPS])
+                cylinder(d = 6.0, h = POST_H + EPS);
+        }
         // battery sandwich: O3.4 + 90-deg csk (heads flush, stack above)
         for (bx = BAT_X, sy = [-1, 1]) {
             translate([bx, sy * BAT_Y, 3.9 - EPS])
@@ -105,15 +123,16 @@ module floor_plate() {
         // mezzanine pilots (drill guides too)
         for (sx = STK_X, sy = [-1, 1])
             translate([sx, sy * STK_Y, 3.9 - EPS])
-                cylinder(d = 2.5, h = T + 2 * EPS);
+                cylinder(d = 3.4, h = T + 2 * EPS);   // was 2.5: M3x10 passes here (trunk.scad STK_D)
         // (MRBF/5191 slots REMOVED 2026-07-07: the calipered block is
         //  61.6×20×46.5 — 46.5 tall — and the mezzanine stack fills the
         //  whole plate footprint to z64. No room here. The block mounts
         //  in the BELLY at the pack instead, per the design intent
         //  "MRBF-30 at the pack" — see battery_pocket.scad tail mount.)
-        // rear cutout over the trunk's rear floor opening
-        hull() for (px = [-58, -48], py = [-22, 22])
-            translate([px, py, 3.9 - EPS]) cylinder(r = 4, h = T + 2 * EPS);
+        // (rear cutout CLOSED 2026-12-25: the hip buck's posts stand there. It was for
+        //  weight and airflow; the trunk's own opening below is unchanged.)
+        for (p = BUCK_POSTS) translate([p[0], p[1], 5.9 + POST_H - 4.8])
+            cylinder(d = 3.0, h = 4.8 + EPS);      // M2x4 insert, 0.8 spare
         // rear corner clips (trunk corner posts, base flare included)
         for (sy = [-1, 1])
             translate([-62 - EPS, min(sy * (HW + EPS), sy * 34.7), 3.9 - EPS])

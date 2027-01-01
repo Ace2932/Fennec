@@ -117,7 +117,16 @@ module upright(front, sy) {
     }
 }
 
-module jetson_case_mount() {
+module jetson_case_mount() difference() {
+    cradle_body();
+    // deck-tie bores AGAIN, after the union (2026-12-25). upright() cuts them,
+    // but the +Y lip was then added over the two +y posts and filled 0.9 mm of
+    // each bore back in. The copy printed before this date has that sliver.
+    for (x = [FRONT_PXC, REAR_PXC], sy = [-1, 1])
+        translate([x, sy * POST_YC, DECK - EPS]) cylinder(d = M2_HD, h = M2_HL + EPS);
+}
+
+module cradle_body() {
     // FRONT locating lip (thin — 3.0 to the mast flange)
     lip_wall(IN_X1, IN_X1 + FRONT_WALL, -IN_Y - WALL, IN_Y + WALL);
     // +Y locating lip (full length)

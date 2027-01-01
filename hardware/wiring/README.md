@@ -542,20 +542,31 @@ keep running with the button pressed**. That is the known #430 defect; record th
 
 - Feetech daisy chain follows the opposite chassis edge from the high-current servo power (reduces capacitive coupling)
 - **L2/D456 cable path** (current, post-2026-07-07 head re-architecture +
-  AUD-12 — supersedes the old mast-bore/riser-deck-slot route): L2 pigtail
-  enters `head.scad`'s crown bore (Ø13×11, x126.5 ±6.5/±5.5). D456's USB-C
-  reuses that SAME bore below z106 — rerouted down the column front through
+  AUD-12 — supersedes the old mast-bore/riser-deck-slot route). **L2,
+  corrected 2026-12-25**: its cable leaves the REAR rim of the L2 base, at trunk
+  (97, +12), and drops through the open notch in the head's rear shelf, behind
+  the neck bracket, into the front shoulder's centre notch. Mount the L2 with
+  the cable slot to the rear, +y. ~~L2 pigtail enters `head.scad`'s crown bore
+  (Ø13×11, x126.5 ±6.5/±5.5)~~: `l2_adapter` covers that bore. D456's USB-C
+  uses the crown bore below z106 — rerouted down the column front through
   the face-plate window (AUD-12 fix: a separate channel there would have
-  hollowed the head-mount boss's own heat-set inserts). Both then drop
+  hollowed the head-mount boss's own heat-set inserts). It then drops
   through `neck_bracket.scad`'s cable slot (18×14, at the deck top) into
   this shoulder's **deck lightening window**, through the shoulder C-box,
-  out the Ø12 shoulder flange grommet, into the trunk. Add a TPU
-  strain-relief insert (patterns.md §8b pattern) where the bundle
-  transitions at the flange grommet.
+  ~~out the Ø12 shoulder flange grommet, into the trunk~~ **over the top of the
+  shoulder flange (z57.55) and through the riser's front window
+  (`CABLE_WIN`, 20 wide)** (2026-12-25: an RJ45 plug, 11.7 × 8, does not fit a
+  Ø12 hole). Lay both cables over the flange, then lower the riser. Zip-tie
+  them in the C-box.
 - Servo wire entry at each leg gets a TPU strain relief (same source)
 - **Jetson −Y bundle** (DC barrel + RJ45 + USB-C right-angle adapters,
   backlog #41): sleeve the 3-cable run in spiral wrap (BOM §9) before
-  dropping it through the riser's −Y `CASE_SLOT`, seat the TPU
+  dropping it through the riser's −Y bays. **REWRITTEN 2026-12-25**: the riser has
+  3 bays (`CASE_BAYS`, 18 mm wide, open to the outside down to z52). Order:
+  riser on the bench, lay each cable into a bay from the side, plugs up →
+  lower the cradle over them (they pass inboard of its −y rail, 5 mm of room,
+  so cable Ø ≤ 4.8) → 4 cradle ties from below → case in, plug in → clamp bars
+  → zip-tie each cable to a bay rib. ~~Seat the TPU~~ (old text, superseded:)
   `case_slot_grommet` (`../cad/chassis/case_slot_grommet.scad`) on the
   slot's cable-bearing edge, then zip-anchor the bundle to the
   grommet's strain-relief tab right where it enters the bay — so plug
@@ -577,7 +588,7 @@ keep running with the button pressed**. That is the known #430 defect; record th
   bottom, per `chassis/trunk.scad` / `chassis/riser_bay.scad`) to the MRBF
   block on the floor plate (`../cad/chassis/README.md`), lined with the TPU
   `lead_notch_grommet` (`../cad/chassis/lead_notch_grommet.scad`) — same
-  liner role as `case_slot_grommet` above. `docs/improvement-backlog.md`
+  liner role as the retired `case_slot_grommet`. `docs/improvement-backlog.md`
   AUD-12b labels this same notch "x±10, z −38.1..−26" — that is
   **shoulder-LOCAL frame** (x lateral from centerline, z=0 at the haa axes,
   per `leg_v6/shoulder.scad`'s own frame comment; `lead_notch_grommet.scad`

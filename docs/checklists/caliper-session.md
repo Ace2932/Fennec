@@ -49,7 +49,10 @@ than 10 mm**. That is the probe's floor, not a measurement.
 
 </details>
 
-## S2-2. Panel voltmeter — EVERYTHING ⬜
+## S2-2. ~~Panel voltmeter — EVERYTHING ⬜~~ optional since 2026-12-25
+
+> diymore's page gives 33 × 11 × 7 and a 23 × 10.5 hole. Its seat is in `oled_tray`. Try one in the print.
+
 
 This part has **no row in `dimensions.md` at all**, and the disposition (#370)
 is panel-mount with a horizontal window and a screw each side — so every

@@ -1,4 +1,10 @@
 // =============================================================================
+// *** RETIRED 2026-12-25 — the edge it clips to is gone ***
+// riser_bay.scad CASE_SLOT is now CASE_BAYS: 3 bays open to the outside, whose
+// sill has a 1 mm chamfer and whose ribs take the zip ties. The slot this lined
+// was only 2 mm open beside the case. Never printed. Kept for the edge-liner
+// pattern, which lead_notch_grommet.scad reuses; NOT built, NOT gated.
+// =============================================================================
 // CASE_SLOT GROMMET — TPU edge liner, riser -Y cable drop (print: TPU 95A)
 // =============================================================================
 // #41 retired jetson_cowl.scad: right-angle plug adapters now turn each

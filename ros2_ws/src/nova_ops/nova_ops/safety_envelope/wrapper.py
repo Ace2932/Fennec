@@ -215,8 +215,8 @@ class SafeJointCommandPublisher:
         THE CHOKE POINT. The per-joint scalars below cannot express the chassis
         constraint: how far a leg may fold before the tibia flank reaches the
         riser skirt depends on how far the hip is splayed and the knee folded AT
-        THE SAME TIME (measured: front reaches +70.6 deg at haa 0 but only +51.7
-        at full outboard splay). nova_locomotion applies this in solve_side, but
+        THE SAME TIME (measured: front reaches +60.7 deg at haa 0 but only +15.8
+        rolled 15 deg inboard). nova_locomotion applies this in solve_side, but
         that is only the GAIT path — nova_calibration's servo_homing and
         actuator_char publish /joint_commands directly and never touch it, and
         homing is the first thing that runs on real hardware, driving joints
